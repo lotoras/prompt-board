@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { MessageCircleQuestion } from 'lucide-react'
-import type { ChatItem } from '../../../../../shared/types'
+import type { AskQuestion, ChatItem } from '../../../../../shared/types'
 import { api } from '../../../lib/api'
 
 type QuestionItem = Extract<ChatItem, { kind: 'question' }>
@@ -19,6 +19,39 @@ function answerOf(pick: Pick): string | undefined {
   return undefined
 }
 
+/**
+ * A question can end with a show condition: ` [when: <header> = <label> | <label>]`.
+ * It is shown only while the earlier question with that header is shown and has one of those
+ * labels picked. A trailing " (Recommended)" on a picked label is ignored.
+ */
+const WHEN = /\s*\[when:\s*(.+?)\s*=\s*(.+?)\s*\]\s*$/
+
+function whenOf(question: string): { text: string; header?: string; values: string[] } {
+  const m = WHEN.exec(question)
+  if (!m) return { text: question, values: [] }
+  return {
+    text: question.slice(0, m.index),
+    header: m[1],
+    values: m[2].split('|').map((v) => v.trim())
+  }
+}
+
+function visibleQuestions(questions: AskQuestion[], picks: Record<string, Pick>): AskQuestion[] {
+  const shown: AskQuestion[] = []
+  for (const q of questions) {
+    const when = whenOf(q.question)
+    if (!when.header) {
+      shown.push(q)
+      continue
+    }
+    const parent = shown.find((p) => p.header === when.header)
+    const picked = parent ? (picks[parent.question]?.labels ?? []) : []
+    if (picked.some((l) => when.values.includes(l.replace(/\s*\(Recommended\)$/, ''))))
+      shown.push(q)
+  }
+  return shown
+}
+
 export function QuestionCard({
   chatId,
   item
@@ -32,13 +65,17 @@ export function QuestionCard({
   if (item.state !== 'pending') {
     return (
       <div className="answered-list">
-        {item.questions.map((q) => (
-          <div key={q.question} className="answered">
-            <MessageCircleQuestion className="i sm" strokeWidth={1.8} />
-            <span>{q.question}</span>
-            <b>{item.state === 'skipped' ? 'Skipped' : (item.answers?.[q.question] ?? 'Answered')}</b>
-          </div>
-        ))}
+        {item.questions
+          .filter((q) => !whenOf(q.question).header || item.answers?.[q.question] !== undefined)
+          .map((q) => (
+            <div key={q.question} className="answered">
+              <MessageCircleQuestion className="i sm" strokeWidth={1.8} />
+              <span>{whenOf(q.question).text}</span>
+              <b>
+                {item.state === 'skipped' ? 'Skipped' : (item.answers?.[q.question] ?? 'Answered')}
+              </b>
+            </div>
+          ))}
         {item.questions.length === 0 && (
           <div className="answered">
             <MessageCircleQuestion className="i sm" strokeWidth={1.8} />
@@ -70,12 +107,13 @@ export function QuestionCard({
     patch(q, { other: !cur.other, ...(multi || cur.other ? {} : { labels: [] }) })
   }
 
+  const shown = visibleQuestions(item.questions, picks)
   const answers: Record<string, string> = {}
-  for (const q of item.questions) {
+  for (const q of shown) {
     const a = answerOf(pickOf(q.question))
     if (a !== undefined) answers[q.question] = a
   }
-  const complete = item.questions.every((q) => answers[q.question] !== undefined)
+  const complete = shown.every((q) => answers[q.question] !== undefined)
 
   const submit = (value: Record<string, string> | null): void => {
     setSent(true)
@@ -96,11 +134,11 @@ export function QuestionCard({
           </span>
         )}
       </div>
-      {item.questions.map((q) => {
+      {shown.map((q) => {
         const cur = pickOf(q.question)
         return (
           <div key={q.question}>
-            <div className="ask-q">{q.question}</div>
+            <div className="ask-q">{whenOf(q.question).text}</div>
             <div className="ask-opts">
               {q.options.map((o) => (
                 <button
