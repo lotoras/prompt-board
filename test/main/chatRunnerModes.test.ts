@@ -41,10 +41,10 @@ class FakeQuery {
   rewindFiles = vi.fn(async (_uuid: string, _o?: unknown) => {
     if (hooks.rewindError) throw hooks.rewindError
     return {
-    canRewind: true,
-    filesChanged: ['a.ts', 'b.ts'],
-    insertions: 3,
-    deletions: 1
+      canRewind: true,
+      filesChanged: ['a.ts', 'b.ts'],
+      insertions: 3,
+      deletions: 1
     }
   })
   usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET = vi.fn(async (_o?: unknown) => {
@@ -239,7 +239,9 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
     it('emits meta when a system message carries a permissionMode', async () => {
       const q = await openChat()
       q.emit({ type: 'system', subtype: 'status', status: null, permissionMode: 'plan' })
-      await vi.waitFor(() => expect(emitMeta).toHaveBeenCalledWith('chat1', { permissionMode: 'plan' }))
+      await vi.waitFor(() =>
+        expect(emitMeta).toHaveBeenCalledWith('chat1', { permissionMode: 'plan' })
+      )
     })
 
     it('ignores a system permissionMode the composer does not offer', async () => {
@@ -262,7 +264,10 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
     const suggestions = [{ type: 'addRules', behavior: 'allow', destination: 'session', rules: [] }]
     const bashInput = { command: 'npm test' }
 
-    async function askCard(opts: Record<string, unknown> = {}, mode: ChatMeta['permissionMode'] = 'default') {
+    async function askCard(
+      opts: Record<string, unknown> = {},
+      mode: ChatMeta['permissionMode'] = 'default'
+    ) {
       const q = await openChat(makeChat({ permissionMode: mode }))
       const pending = q.options.canUseTool('Bash', bashInput, {
         toolUseID: 't1',
@@ -276,7 +281,9 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
 
     it('shows a pending permission item and reports waiting in default mode', async () => {
       await askCard()
-      await vi.waitFor(() => expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission'))
+      await vi.waitFor(() =>
+        expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission')
+      )
       expect(upserts()).toContainEqual({
         kind: 'permission',
         id: 't1',
@@ -314,12 +321,16 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
 
     it('also asks in acceptEdits mode', async () => {
       await askCard({}, 'acceptEdits')
-      await vi.waitFor(() => expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission'))
+      await vi.waitFor(() =>
+        expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission')
+      )
     })
 
     it('allow resolves with the input, upserts state allowed and goes busy', async () => {
       const { pending } = await askCard()
-      await vi.waitFor(() => expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission'))
+      await vi.waitFor(() =>
+        expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission')
+      )
       emitStatus.mockClear()
       expect(runner.decidePermission('chat1', 't1', { allow: true })).toBe(true)
       expect(await pending).toEqual({ behavior: 'allow', updatedInput: bashInput })
@@ -331,19 +342,27 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
 
     it('keeps the decision on the tool step after the tool runs (approval)', async () => {
       const { q } = await askCard()
-      await vi.waitFor(() => expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission'))
+      await vi.waitFor(() =>
+        expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission')
+      )
       q.emit({
         type: 'assistant',
         uuid: 'a-1',
         parent_tool_use_id: null,
-        message: { role: 'assistant', content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: bashInput }] }
+        message: {
+          role: 'assistant',
+          content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: bashInput }]
+        }
       })
       runner.decidePermission('chat1', 't1', { allow: true, always: true })
       q.emit({
         type: 'user',
         uuid: 'u-1',
         parent_tool_use_id: null,
-        message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: '3 passed' }] }
+        message: {
+          role: 'user',
+          content: [{ type: 'tool_result', tool_use_id: 't1', content: '3 passed' }]
+        }
       })
       await vi.waitFor(() =>
         expect(upserts()).toContainEqual(
@@ -354,7 +373,9 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
 
     it('allow always passes the suggestions as updatedPermissions', async () => {
       const { pending } = await askCard()
-      await vi.waitFor(() => expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission'))
+      await vi.waitFor(() =>
+        expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission')
+      )
       expect(runner.decidePermission('chat1', 't1', { allow: true, always: true })).toBe(true)
       expect(await pending).toEqual({
         behavior: 'allow',
@@ -365,9 +386,13 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
 
     it('deny resolves with the message and upserts state denied', async () => {
       const { pending } = await askCard()
-      await vi.waitFor(() => expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission'))
+      await vi.waitFor(() =>
+        expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission')
+      )
       emitStatus.mockClear()
-      expect(runner.decidePermission('chat1', 't1', { allow: false, message: 'not now' })).toBe(true)
+      expect(runner.decidePermission('chat1', 't1', { allow: false, message: 'not now' })).toBe(
+        true
+      )
       expect(await pending).toEqual({ behavior: 'deny', message: 'not now' })
       expect(upserts()).toContainEqual(
         expect.objectContaining({ kind: 'permission', id: 't1', state: 'denied' })
@@ -377,7 +402,9 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
 
     it('deny without a message uses the default message', async () => {
       const { pending } = await askCard()
-      await vi.waitFor(() => expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission'))
+      await vi.waitFor(() =>
+        expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission')
+      )
       runner.decidePermission('chat1', 't1', { allow: false })
       expect(await pending).toEqual({ behavior: 'deny', message: 'The user denied this action.' })
     })
@@ -396,10 +423,31 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
       expect(emitStatus).not.toHaveBeenCalledWith('chat1', 'waiting', 'permission')
     })
 
+    it('shows a permission card in bypassPermissions mode when an ask rule or a hook asks', async () => {
+      for (const [id, decisionReasonType] of [
+        ['r1', 'rule'],
+        ['h1', 'hook']
+      ]) {
+        const q = await openChat(makeChat({ permissionMode: 'bypassPermissions' }))
+        const pending = q.options.canUseTool('Bash', bashInput, {
+          toolUseID: id,
+          decisionReasonType
+        })
+        await vi.waitFor(() =>
+          expect(upserts().some((i) => i.kind === 'permission' && i.id === id)).toBe(true)
+        )
+        expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission')
+        expect(runner.decidePermission('chat1', id, { allow: false })).toBe(true)
+        expect((await pending).behavior).toBe('deny')
+      }
+    })
+
     it('still routes AskUserQuestion to the question flow in default mode', async () => {
       const q = await openChat(makeChat({ permissionMode: 'default' }))
       void q.options.canUseTool('AskUserQuestion', { questions: [] }, { toolUseID: 'tq' })
-      await vi.waitFor(() => expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'question'))
+      await vi.waitFor(() =>
+        expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'question')
+      )
       expect(upserts().some((i) => i.kind === 'permission')).toBe(false)
     })
 
@@ -407,7 +455,9 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
       const q = await openChat(makeChat({ permissionMode: 'bypassPermissions' }))
       await runner.setPermissionMode('chat1', 'default')
       void q.options.canUseTool('Bash', bashInput, { toolUseID: 't2' })
-      await vi.waitFor(() => expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission'))
+      await vi.waitFor(() =>
+        expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'permission')
+      )
 
       await runner.setPermissionMode('chat1', 'bypassPermissions')
       const res = await q.options.canUseTool('Bash', bashInput, { toolUseID: 't3' })
@@ -433,7 +483,9 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
     it('still asks AskUserQuestion and ExitPlanMode in plan mode', async () => {
       const q = await openChat(makeChat({ permissionMode: 'plan' }))
       void q.options.canUseTool('AskUserQuestion', { questions: [] }, { toolUseID: 'tq' })
-      await vi.waitFor(() => expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'question'))
+      await vi.waitFor(() =>
+        expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'question')
+      )
       void q.options.canUseTool('ExitPlanMode', { plan: 'do it' }, { toolUseID: 'te' })
       await vi.waitFor(() => expect(emitStatus).toHaveBeenCalledWith('chat1', 'waiting', 'plan'))
     })
@@ -594,7 +646,9 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
 
     it('usage() is null when the SDK call fails', async () => {
       const q = await openChat()
-      q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET.mockRejectedValueOnce(new Error('x'))
+      q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET.mockRejectedValueOnce(
+        new Error('x')
+      )
       expect(await runner.usage('chat1')).toBeNull()
     })
 
@@ -677,28 +731,59 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
 
     it('shows progress while compacting and removes it at the end', async () => {
       const q = await openChat()
-      q.emit({ type: 'system', subtype: 'status', status: 'compacting', uuid: 'x', session_id: 's' })
+      q.emit({
+        type: 'system',
+        subtype: 'status',
+        status: 'compacting',
+        uuid: 'x',
+        session_id: 's'
+      })
       await flush()
       const id = noteId(NOTE)
       expect(removed()).not.toContain(id)
-      q.emit({ type: 'system', subtype: 'status', status: null, compact_result: 'success', uuid: 'y', session_id: 's' })
+      q.emit({
+        type: 'system',
+        subtype: 'status',
+        status: null,
+        compact_result: 'success',
+        uuid: 'y',
+        session_id: 's'
+      })
       await flush()
       expect(removed()).toContain(id)
     })
 
     it('keeps the progress note during a requesting status', async () => {
       const q = await openChat()
-      q.emit({ type: 'system', subtype: 'status', status: 'compacting', uuid: 'x', session_id: 's' })
+      q.emit({
+        type: 'system',
+        subtype: 'status',
+        status: 'compacting',
+        uuid: 'x',
+        session_id: 's'
+      })
       await flush()
       const id = noteId(NOTE)
-      q.emit({ type: 'system', subtype: 'status', status: 'requesting', uuid: 'y', session_id: 's' })
+      q.emit({
+        type: 'system',
+        subtype: 'status',
+        status: 'requesting',
+        uuid: 'y',
+        session_id: 's'
+      })
       await flush()
       expect(removed()).not.toContain(id)
     })
 
     it('shows an error when compacting fails', async () => {
       const q = await openChat()
-      q.emit({ type: 'system', subtype: 'status', status: 'compacting', uuid: 'x', session_id: 's' })
+      q.emit({
+        type: 'system',
+        subtype: 'status',
+        status: 'compacting',
+        uuid: 'x',
+        session_id: 's'
+      })
       q.emit({
         type: 'system',
         subtype: 'status',
@@ -710,13 +795,25 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
       })
       await flush()
       expect(upserts()).toContainEqual(
-        expect.objectContaining({ kind: 'system', tone: 'error', text: 'Compacting failed: too small' })
+        expect.objectContaining({
+          kind: 'system',
+          tone: 'error',
+          text: 'Compacting failed: too small'
+        })
       )
     })
 
     it('shows a retry note until the next message arrives', async () => {
       const q = await openChat()
-      q.emit({ type: 'system', subtype: 'api_retry', attempt: 2, max_retries: 10, retry_delay_ms: 1000, uuid: 'x', session_id: 's' })
+      q.emit({
+        type: 'system',
+        subtype: 'api_retry',
+        attempt: 2,
+        max_retries: 10,
+        retry_delay_ms: 1000,
+        uuid: 'x',
+        session_id: 's'
+      })
       await flush()
       const id = noteId('API error. Retrying (attempt 2 of 10)')
       q.emit({ type: 'stream_event', event: { type: 'message_start' }, parent_tool_use_id: null })
@@ -726,9 +823,30 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
 
     it('shows task notifications, notices and refusals', async () => {
       const q = await openChat()
-      q.emit({ type: 'system', subtype: 'task_notification', status: 'completed', summary: 'Task done', output_file: 'C:\\t\\a.output', uuid: 't1', session_id: 's' })
-      q.emit({ type: 'system', subtype: 'informational', level: 'warning', content: 'Careful', uuid: 'i1', session_id: 's' })
-      q.emit({ type: 'system', subtype: 'model_refusal_fallback', content: 'Retried on Sonnet', uuid: 'm1', session_id: 's' })
+      q.emit({
+        type: 'system',
+        subtype: 'task_notification',
+        status: 'completed',
+        summary: 'Task done',
+        output_file: 'C:\\t\\a.output',
+        uuid: 't1',
+        session_id: 's'
+      })
+      q.emit({
+        type: 'system',
+        subtype: 'informational',
+        level: 'warning',
+        content: 'Careful',
+        uuid: 'i1',
+        session_id: 's'
+      })
+      q.emit({
+        type: 'system',
+        subtype: 'model_refusal_fallback',
+        content: 'Retried on Sonnet',
+        uuid: 'm1',
+        session_id: 's'
+      })
       await flush()
       expect(upserts()).toEqual(
         expect.arrayContaining([
@@ -741,21 +859,41 @@ describe('chat/runner modes, permissions, rewind, probes', () => {
 
     it('hides the task event of a foreground command', async () => {
       const q = await openChat()
-      q.emit({ type: 'system', subtype: 'task_notification', status: 'completed', summary: 'Ping', output_file: '', uuid: 't1', session_id: 's' })
+      q.emit({
+        type: 'system',
+        subtype: 'task_notification',
+        status: 'completed',
+        summary: 'Ping',
+        output_file: '',
+        uuid: 't1',
+        session_id: 's'
+      })
       await flush()
       expect(upserts().some((i) => i.kind === 'system' && i.text === 'Ping')).toBe(false)
     })
 
     it('tells the service when /clear resets the conversation', async () => {
       const q = await openChat()
-      q.emit({ type: 'conversation_reset', trigger: 'clear', new_conversation_id: 'n', uuid: 'r', session_id: 's' })
+      q.emit({
+        type: 'conversation_reset',
+        trigger: 'clear',
+        new_conversation_id: 'n',
+        uuid: 'r',
+        session_id: 's'
+      })
       await flush()
       expect(onConversationCleared).toHaveBeenCalledWith('chat1')
     })
 
     it('ignores a reset that is not from /clear', async () => {
       const q = await openChat()
-      q.emit({ type: 'conversation_reset', trigger: 'plan_mode_exit', new_conversation_id: 'n', uuid: 'r', session_id: 's' })
+      q.emit({
+        type: 'conversation_reset',
+        trigger: 'plan_mode_exit',
+        new_conversation_id: 'n',
+        uuid: 'r',
+        session_id: 's'
+      })
       await flush()
       expect(onConversationCleared).not.toHaveBeenCalled()
     })

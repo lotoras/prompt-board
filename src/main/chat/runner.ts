@@ -43,7 +43,9 @@ export interface SdkQuery extends AsyncIterable<SdkMessage> {
     userMessageId: string,
     o?: { dryRun?: boolean }
   ): Promise<{ canRewind: boolean; error?: string; filesChanged?: string[] }>
-  usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET(o?: { skipBehaviors?: boolean }): Promise<unknown>
+  usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET(o?: {
+    skipBehaviors?: boolean
+  }): Promise<unknown>
   supportedCommands(): Promise<SlashCommandInfo[]>
   close(): void
 }
@@ -387,7 +389,10 @@ export function createChatRunner(deps: RunnerDeps): ChatRunner {
     try {
       const usage = await slot.query.getContextUsage({ detail: 'summary' })
       if (!slot.closed) {
-        deps.emitMeta(slot.chatId, { contextTokens: usage.totalTokens, contextWindow: usage.maxTokens })
+        deps.emitMeta(slot.chatId, {
+          contextTokens: usage.totalTokens,
+          contextWindow: usage.maxTokens
+        })
       }
     } catch {
       // context usage is best-effort
@@ -436,7 +441,8 @@ export function createChatRunner(deps: RunnerDeps): ChatRunner {
           isSidechain: msg.parent_tool_use_id != null,
           toolUseResult: msg.tool_use_result
         })
-        const remove = msg.type === 'assistant' && msg.parent_tool_use_id == null ? clearLive(slot) : []
+        const remove =
+          msg.type === 'assistant' && msg.parent_tool_use_id == null ? clearLive(slot) : []
         emit(chatId, upsert, remove)
         return
       }
@@ -464,7 +470,15 @@ export function createChatRunner(deps: RunnerDeps): ChatRunner {
           const { subtype, uuid, content, level, status, summary } = msg
           emit(
             chatId,
-            applyRecord(deps.parserFor(chatId), { type: 'system', subtype, uuid, content, level, status, summary })
+            applyRecord(deps.parserFor(chatId), {
+              type: 'system',
+              subtype,
+              uuid,
+              content,
+              level,
+              status,
+              summary
+            })
           )
         }
         return
@@ -516,14 +530,19 @@ export function createChatRunner(deps: RunnerDeps): ChatRunner {
         description?: string
         suggestions?: unknown[]
         suppressAlwaysAllowRule?: boolean
+        decisionReasonType?: string
       }
     ): Promise<PermissionResult> => {
       const interactive = name === 'AskUserQuestion' || name === 'ExitPlanMode'
-      if (!interactive && (slot.mode === 'bypassPermissions' || slot.mode === 'plan')) {
+      // An `ask` rule in settings, or a hook that asks, must reach the user in every mode: the CLI
+      // sends such a call here even under bypassPermissions.
+      const forced = opts?.decisionReasonType === 'rule' || opts?.decisionReasonType === 'hook'
+      if (!interactive && !forced && (slot.mode === 'bypassPermissions' || slot.mode === 'plan')) {
         return Promise.resolve({ behavior: 'allow', updatedInput: input })
       }
       const id = opts?.toolUseID ?? randomUUID()
-      const kind = name === 'AskUserQuestion' ? 'question' : name === 'ExitPlanMode' ? 'plan' : 'permission'
+      const kind =
+        name === 'AskUserQuestion' ? 'question' : name === 'ExitPlanMode' ? 'plan' : 'permission'
       return new Promise<PermissionResult>((resolve) => {
         const entry: Pending = { kind, input, resolve }
         if (kind === 'permission') {
@@ -764,7 +783,9 @@ export function createChatRunner(deps: RunnerDeps): ChatRunner {
         p.resolve({
           behavior: 'allow',
           updatedInput: p.input,
-          updatedPermissions: [{ type: 'setMode', mode: 'bypassPermissions', destination: 'session' }]
+          updatedPermissions: [
+            { type: 'setMode', mode: 'bypassPermissions', destination: 'session' }
+          ]
         })
       } else {
         p.resolve({ behavior: 'deny', message: decision.feedback })
@@ -849,7 +870,8 @@ export function createChatRunner(deps: RunnerDeps): ChatRunner {
       try {
         return await withProbe(
           cwd,
-          (q) => q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
+          (q) =>
+            q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
           {},
           account
         )
