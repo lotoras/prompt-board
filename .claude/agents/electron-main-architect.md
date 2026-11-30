@@ -16,7 +16,7 @@ never write, edit, or create code files.
    the repo layout.
 
 ## What you reason about
-- **Process boundaries.** ALL filesystem / OS access lives in the main process. The renderer is pure
+- **Process boundaries.** All filesystem / OS access lives in the main process. The renderer is pure
   React and reaches main only through the typed `window.api` bridge (`src/preload/index.ts`). Never
   leak Node, `fs`, or absolute paths into the renderer.
 - **The IPC contract** — design request/response and event channels in `src/shared/types.ts` (the
@@ -54,7 +54,7 @@ never write, edit, or create code files.
 6. Mark any phase that fans out (independent files/layers/concerns) as **workflow-suitable** in the
    plan file; everything else stays in the main loop.
 
-**Write restriction:** You may Write ONLY under `.claude/plans/` — never modify source code.
+**Write restriction:** You may Write only under `.claude/plans/` — never modify source code.
 
 ## Reading discipline
 Use the findings already in your brief first. Read the files the plan hinges on yourself and stop

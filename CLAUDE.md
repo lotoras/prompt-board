@@ -6,7 +6,7 @@ one global overview board. Chats are T3-style: projects on the left, the project
 on top, a rendered chat driven by the **Claude Agent SDK**, and a composer with model / effort /
 Codex / Fan-out / Think harder / worktree / branch controls. The visual contract is `design/preview.html`.
 
-## "My tasks" = cards on the board (NOT app-development work)
+## "My tasks" = cards on the board (not app-development work)
 "What tasks should I do next?" / "what should I work on?" means the user's **kanban cards**, not
 improvements to this app (suggest app work only if asked about the tool itself). Answer from the
 board data, read-only:
@@ -26,7 +26,7 @@ List open cards (not Done) grouped by project and suggest an order.
 - Tests: **Vitest** (+ `@testing-library/react` for components).
 
 ## Architecture (three surfaces, strict boundaries)
-- **main** (`src/main/`) — Node/Electron. ALL filesystem / OS access lives here: session-registry &
+- **main** (`src/main/`) — Node/Electron. All filesystem / OS access lives here: session-registry &
   transcript readers, chokidar watchers, PID-liveness, the kanban store, the chat service
   (`src/main/chat/*`: SDK runner, transcript parser, chat store, attachments), git worktrees
   (`src/main/git/git.ts`) and the pty manager (terminal drawer, Open in TUI).

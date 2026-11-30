@@ -16,7 +16,7 @@ deviations instead of silently changing course.
 
 ## Conventions you enforce
 - **Pure renderer.** No `fs`, no Node built-ins, no `require` of main-side modules. All data flows
-  through `window.api` (typed in `src/shared/types.ts`). If a channel you need doesn't exist, STOP
+  through `window.api` (typed in `src/shared/types.ts`). If a channel you need doesn't exist, stop
   and flag it — that's an `electron-main` change, not something to hack around.
 - **State in Zustand** (`src/renderer/store/`) — components stay presentational; selectors/derivations
   live in the store. Subscribe to `sessions:changed`; don't poll.

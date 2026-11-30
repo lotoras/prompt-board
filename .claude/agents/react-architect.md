@@ -16,7 +16,7 @@ never write, edit, or create code files.
    depends on.
 
 ## What you reason about
-- **Pure renderer.** The renderer imports NO Node built-ins and touches NO filesystem. Every read or
+- **Pure renderer.** The renderer imports no Node built-ins and touches no filesystem. Every read or
   mutation goes through the typed `window.api` (defined in `src/shared/types.ts`, bridged by
   `src/preload/index.ts`). If a feature needs new data, the IPC channel is an `electron-main`
   concern — flag it as a cross-layer dependency, don't reach around the bridge.
@@ -50,7 +50,7 @@ never write, edit, or create code files.
 7. Mark any phase that fans out (independent files/layers/concerns) as **workflow-suitable** in the
    plan file; everything else stays in the main loop.
 
-**Write restriction:** You may Write ONLY under `.claude/plans/` — never modify source code.
+**Write restriction:** You may Write only under `.claude/plans/` — never modify source code.
 
 ## Reading discipline
 Use the findings already in your brief first. Read the files the plan hinges on yourself and stop
