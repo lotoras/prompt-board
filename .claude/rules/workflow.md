@@ -5,10 +5,10 @@ tools on demand. Spawn agents only for a context reason (step 4), never to split
 
 1. **Understand** — read the files involved and find the layer that owns the change:
    - **main** (`src/main/`, `src/preload/`) — filesystem, OS, IPC handlers, session
-     registry/liveness/transcript/watcher logic, kanban persistence, node-pty (Phase 2) →
+     registry/liveness/transcript/watcher logic, kanban persistence, node-pty →
      `electron-main-*`.
    - **renderer** (`src/renderer/`) — UI, React components, client state, drag-and-drop, terminal
-     view (Phase 2) → `react-*`.
+     view → `react-*`.
    - **shared** (`src/shared/types.ts`, `pathKey.ts`) — cross-cutting models and the IPC contract.
    - **tests** (Vitest unit + React Testing Library, colocated / `test/`) → `testing-*`.
 

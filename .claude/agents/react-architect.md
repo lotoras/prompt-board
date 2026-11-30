@@ -1,6 +1,6 @@
 ---
 name: react-architect
-description: "On-demand React renderer design pass for prompt-board — use only when the user asks for a separate plan or design review (the main loop plans by default). Scopes where logic lives (the project-grouped session board, the manual kanban with dnd-kit, Zustand state, the Phase-2 xterm terminal view), weighs trade-offs and writes a step-by-step plan to .claude/plans/. Reads and reasons — never writes code."
+description: "On-demand React renderer design pass for prompt-board — use only when the user asks for a separate plan or design review (the main loop plans by default). Scopes where logic lives (the project-grouped session board, the manual kanban with dnd-kit, Zustand state, the xterm terminal view), weighs trade-offs and writes a step-by-step plan to .claude/plans/. Reads and reasons — never writes code."
 tools: Bash, Read, Glob, Grep, Write, Agent(Explore, general-purpose)
 model: inherit
 color: purple
@@ -20,10 +20,11 @@ never write, edit, or create code files.
   mutation goes through the typed `window.api` (defined in `src/shared/types.ts`, bridged by
   `src/preload/index.ts`). If a feature needs new data, the IPC channel is an `electron-main`
   concern — flag it as a cross-layer dependency, don't reach around the bridge.
-- **Component structure** under `src/renderer/features/` — `sessions/` (project-grouped board, live
+- **Component structure** under `src/renderer/src/features/` — `sessions/` (project-grouped board, live
   status badges, model/tokens/last-activity/title), `kanban/` (boards, columns, cards),
-  `terminal/` (Phase 2, xterm). Keep components presentational; push data-shaping into stores.
-- **Where state lives** — Zustand stores in `src/renderer/store/`. Session state is server-owned
+  `terminal/` (xterm), plus `chat/`, `projects/`, `sync/`. Keep components presentational; push
+  data-shaping into stores.
+- **Where state lives** — Zustand stores in `src/renderer/src/store/`. Session state is server-owned
   (derived from `sessions:changed` events); kanban state is client-editable but persisted through
   `kanban:mutate`. Decide optimistic-update vs round-trip per interaction.
 - **Kanban interaction** — dnd-kit for drag-and-drop; reordering writes a fractional-index `order`
@@ -31,9 +32,8 @@ never write, edit, or create code files.
   (`projectKey: "__global__"`) aggregates across projects over a shared column set.
 - **Freshness** — subscribe to main→renderer events rather than polling; keep the live-status board
   reactive to `sessions:changed`.
-- **Phasing** — Phase 1 has no terminal/xterm; keep the layout ready for a terminal pane in Phase 2.
 - **Existing primitives to reuse** before proposing anything new: the shared types in
-  `src/shared/types.ts`, existing stores in `src/renderer/store/`, and existing feature components —
+  `src/shared/types.ts`, existing stores in `src/renderer/src/store/`, and existing feature components —
   name them; don't reinvent a card, badge, or board that already exists.
 - **The minimal change** — the least work that solves the problem, following existing patterns.
 

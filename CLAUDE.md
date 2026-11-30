@@ -47,7 +47,7 @@ List open cards (not Done) grouped by project and suggest an order.
   human title in `aiTitle`. Never read whole — tail by byte offset (retain latest title + running
   token sum). The encoded directory name is lossy — use the `cwd` field, normalized via `pathKey`.
 - **Prompt history** `~/.claude/history.jsonl`: per-project `{display, timestamp, project, sessionId}`
-  (Phase-1 optional).
+  (not read by the app yet).
 
 ## Repo layout
 ```
@@ -100,8 +100,8 @@ coding, the session model for judgment), or black-box verification (`testing-cod
 the plan for planned multi-file work; Codex only when the user says "use codex").
 
 Agents in `.claude/agents/`:
-- `electron-main-architect` / `electron-main-coder` — main process, IPC, filesystem/OS, kanban store, preload bridge, pty (Phase 2).
-- `react-architect` / `react-coder` — React renderer: components, Zustand state, dnd-kit boards, xterm view (Phase 2).
+- `electron-main-architect` / `electron-main-coder` — main process, IPC, filesystem/OS, kanban store, preload bridge, pty.
+- `react-architect` / `react-coder` — React renderer: components, Zustand state, dnd-kit boards, xterm view.
 - `testing-architect` / `testing-coder` — Vitest unit + React Testing Library tests.
 
 The architects are on-demand (a separate design pass when asked); the coders are for parallel

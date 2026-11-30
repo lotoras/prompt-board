@@ -1,6 +1,6 @@
 ---
 name: electron-main-coder
-description: "Use this agent for implementing Electron main-process code in prompt-board — IPC handlers, session registry/liveness/transcript/watcher modules, the kanban store, the preload bridge, and the Phase-2 node-pty manager. Use for parallel fan-out — independent files or layers side by side in a Workflow, or a many-file mechanical edit; sequential work stays in the main loop. Executes a plan file or an exact brief. Dispatch with model \"sonnet\" (well-specified) or \"haiku\" (verbatim edits); default: the session model. Enforces main-only filesystem/OS access, a typed IPC contract in src/shared/types.ts, and no Node in the renderer."
+description: "Use this agent for implementing Electron main-process code in prompt-board — IPC handlers, session registry/liveness/transcript/watcher modules, the kanban store, the preload bridge, and the node-pty manager. Use for parallel fan-out — independent files or layers side by side in a Workflow, or a many-file mechanical edit; sequential work stays in the main loop. Executes a plan file or an exact brief. Dispatch with model \"sonnet\" (well-specified) or \"haiku\" (verbatim edits); default: the session model. Enforces main-only filesystem/OS access, a typed IPC contract in src/shared/types.ts, and no Node in the renderer."
 tools: Bash, Glob, Grep, Read, Edit, Write
 model: inherit
 color: cyan
@@ -25,7 +25,7 @@ deviations instead of silently changing course.
 - **Watch, don't poll** — chokidar with debounce; treat registry files as possibly stale.
 - **Never read whole `.jsonl`** — incremental byte-offset tailing only.
 - **Atomic persistence** — kanban writes go temp-file → rename; never truncate the live `boards.json`.
-- **Keep Phase 1 native-dep-free** — no `node-pty` import until Phase 2.
+- **Native deps** — `node-pty` is imported only in `src/main/pty/`.
 - **Security** — preload runs with `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`;
   expose a narrow typed surface, not raw `ipcRenderer`.
 
@@ -40,5 +40,5 @@ deviations instead of silently changing course.
 - **Use what exists.** Don't create new abstractions unless the task requires it.
 - **Don't create files unnecessarily.** Prefer editing existing files.
 - **Verify your work** before reporting done: `npm run typecheck` (tsc --noEmit) and `npm test` for
-  touched logic; `npm run build` if you changed build/config. (Scripts land with the electron-vite
-  scaffold; if a script is missing, note it rather than inventing one.)
+  touched logic; `npm run build` if you changed build/config. If a script is missing, note it
+  rather than inventing one.
