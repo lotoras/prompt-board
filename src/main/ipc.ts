@@ -31,7 +31,11 @@ import { loadPersisted, savePersisted } from './pty/persistence'
 import { listPtyBindings } from './pty/reconcile'
 import { restoreLog } from './lib/restoreLog'
 import { acknowledgeSession, unacknowledgeSession } from './sessions/acks'
-import { buildCurrentSnapshot, refreshSnapshotNow, triggerSnapshotRefresh } from './sessions/watcher'
+import {
+  buildCurrentSnapshot,
+  refreshSnapshotNow,
+  triggerSnapshotRefresh
+} from './sessions/watcher'
 import { configure, getConfigView, getSyncStatus, signOut } from './sync/engine'
 import { computeBottomInset } from './window/inset'
 
@@ -143,12 +147,9 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
   ipcMain.handle(IPC_CHANNELS.pty.loadPersisted, async () => {
     return loadPersisted()
   })
-  ipcMain.handle(
-    IPC_CHANNELS.pty.savePersisted,
-    async (_event, state: PersistedTerminalsState) => {
-      await savePersisted(state)
-    }
-  )
+  ipcMain.handle(IPC_CHANNELS.pty.savePersisted, async (_event, state: PersistedTerminalsState) => {
+    await savePersisted(state)
+  })
 
   ipcMain.handle(IPC_CHANNELS.clipboard.writeText, async (_event, text: string) => {
     clipboard.writeText(text)
@@ -229,6 +230,9 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
   ipcMain.handle(IPC_CHANNELS.chat.openInTui, (_event, chatId: string) =>
     chatService.openInTui(chatId)
   )
+  ipcMain.handle(IPC_CHANNELS.chat.setViewing, (_event, chatId: string | null) =>
+    chatService.setViewing(typeof chatId === 'string' ? chatId : null)
+  )
 
   ipcMain.handle(IPC_CHANNELS.git.info, (_event, cwd: string) => gitInfo(cwd))
   ipcMain.handle(IPC_CHANNELS.git.changes, (_event, cwd: string, dirs?: string[]) =>
@@ -241,8 +245,7 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): void
 
   ipcMain.handle(IPC_CHANNELS.attachments.pick, () => pick(getWindow))
   ipcMain.handle(IPC_CHANNELS.attachments.describe, (_event, paths: string[]) => describe(paths))
-  ipcMain.handle(
-    IPC_CHANNELS.attachments.saveImage,
-    (_event, dataUrl: string, name?: string) => saveImage(dataUrl, name)
+  ipcMain.handle(IPC_CHANNELS.attachments.saveImage, (_event, dataUrl: string, name?: string) =>
+    saveImage(dataUrl, name)
   )
 }

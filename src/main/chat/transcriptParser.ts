@@ -1,4 +1,10 @@
-import { EFFORT_LEVELS, SYNTHETIC_MODEL, contextTokens, parseDirectives } from '../../shared/chat'
+import {
+  EFFORT_LEVELS,
+  SESSION_EVENT_PREFIX,
+  SYNTHETIC_MODEL,
+  contextTokens,
+  parseDirectives
+} from '../../shared/chat'
 import type { ChatItem, EffortLevel } from '../../shared/types'
 import { diffForWrite, diffFromPatch, diffFromStrings, type PatchHunk } from './diff'
 
@@ -48,7 +54,11 @@ export interface ParserState {
 
 const RESULT_MAX = 120
 const SUMMARY_MAX = 100
-const IGNORED_USER_PREFIXES = ['<local-command-caveat>', '<local-command-stdout>', '<system-reminder>']
+const IGNORED_USER_PREFIXES = [
+  '<local-command-caveat>',
+  '<local-command-stdout>',
+  '<system-reminder>'
+]
 /** Claude Code records a stopped turn as a plain user line; it is not something the user typed. */
 const INTERRUPT_MARKER = /^\[Request interrupted by user/
 
@@ -60,7 +70,9 @@ function plainUserText(content: unknown): string {
   if (typeof content === 'string') return content.trim()
   if (!Array.isArray(content) || content.length !== 1) return ''
   const block = content[0]
-  return isObj(block) && block.type === 'text' && typeof block.text === 'string' ? block.text.trim() : ''
+  return isObj(block) && block.type === 'text' && typeof block.text === 'string'
+    ? block.text.trim()
+    : ''
 }
 const DIFF_TOOLS = new Set(['Edit', 'Write', 'MultiEdit'])
 const PATH_TOOLS = new Set(['Read', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit'])
@@ -162,6 +174,11 @@ function userItem(
   text: string,
   imageCount: number
 ): ChatItem {
+  // A session event that main pushed into the master chat: a compact row, not a user bubble.
+  if (text.startsWith(SESSION_EVENT_PREFIX)) {
+    const lines = text.split(/\r?\n/).filter((l) => l.startsWith(SESSION_EVENT_PREFIX))
+    return { kind: 'event', id: record.uuid ?? `rec-${++state.seq}`, lines }
+  }
   const parsed = parseDirectives(text)
   const attachments: { name: string; kind: 'image' | 'file' }[] = parsed.files.map((f) => ({
     name: basename(f),
@@ -258,7 +275,11 @@ function putLocalOutput(
 ): void {
   // "Compacted" only repeats the compaction note.
   if (!output || output === 'Compacted') return
-  put(state, { kind: 'assistant', id: `${record.uuid ?? `rec-${++state.seq}`}:0`, markdown: output }, out)
+  put(
+    state,
+    { kind: 'assistant', id: `${record.uuid ?? `rec-${++state.seq}`}:0`, markdown: output },
+    out
+  )
 }
 
 function applyUser(state: ParserState, record: TranscriptRecord, out: Map<string, ChatItem>): void {
@@ -266,7 +287,11 @@ function applyUser(state: ParserState, record: TranscriptRecord, out: Map<string
   const content = record.message?.content
   const plain = plainUserText(content)
   if (INTERRUPT_MARKER.test(plain)) {
-    put(state, { kind: 'system', id: record.uuid ?? `rec-${++state.seq}`, tone: 'info', text: 'Stopped' }, out)
+    put(
+      state,
+      { kind: 'system', id: record.uuid ?? `rec-${++state.seq}`, tone: 'info', text: 'Stopped' },
+      out
+    )
     return
   }
   const output = localOutput(plain)
@@ -328,7 +353,8 @@ function applyToolUse(
       {
         kind: 'agent',
         id,
-        agentType: typeof input.subagent_type === 'string' ? input.subagent_type : 'general-purpose',
+        agentType:
+          typeof input.subagent_type === 'string' ? input.subagent_type : 'general-purpose',
         description: typeof input.description === 'string' ? input.description : '',
         status: 'running'
       },
@@ -344,7 +370,12 @@ function applyToolUse(
   if (name === 'ExitPlanMode') {
     put(
       state,
-      { kind: 'plan', id, plan: typeof input.plan === 'string' ? input.plan : '', state: 'pending' },
+      {
+        kind: 'plan',
+        id,
+        plan: typeof input.plan === 'string' ? input.plan : '',
+        state: 'pending'
+      },
       out
     )
     return
@@ -358,7 +389,11 @@ function applyToolUse(
     status: 'running'
   }
   if (name === 'Edit') {
-    tool.diff = diffFromStrings(summary, String(input.old_string ?? ''), String(input.new_string ?? ''))
+    tool.diff = diffFromStrings(
+      summary,
+      String(input.old_string ?? ''),
+      String(input.new_string ?? '')
+    )
   } else if (name === 'MultiEdit') {
     const edits = (Array.isArray(input.edits) ? input.edits : []).filter(isObj)
     tool.diff = diffFromStrings(
@@ -484,7 +519,11 @@ export function dropItemsFrom(state: ParserState, itemId: string): void {
   if (cut >= 0) state.chain.splice(cut)
 }
 
-function applySystem(state: ParserState, record: TranscriptRecord, out: Map<string, ChatItem>): void {
+function applySystem(
+  state: ParserState,
+  record: TranscriptRecord,
+  out: Map<string, ChatItem>
+): void {
   const id = record.uuid ?? `rec-${++state.seq}`
   const content = typeof record.content === 'string' ? record.content : ''
   switch (record.subtype) {
@@ -501,7 +540,8 @@ function applySystem(state: ParserState, record: TranscriptRecord, out: Map<stri
     }
     case 'informational':
       // Level info is for the terminal's transcript mode only.
-      if (content && record.level !== 'info') put(state, { kind: 'system', id, tone: 'info', text: content }, out)
+      if (content && record.level !== 'info')
+        put(state, { kind: 'system', id, tone: 'info', text: content }, out)
       return
     case 'task_notification':
       put(state, taskNote(id, record.summary, record.status), out)
@@ -535,7 +575,11 @@ export function applyRecord(state: ParserState, record: TranscriptRecord): ChatI
       applyUser(state, { ...record, message: { content: record.attachment.prompt } }, out)
     }
   }
-  if (record.uuid && record.isSidechain !== true && ['user', 'assistant', 'system', 'attachment'].includes(record.type)) {
+  if (
+    record.uuid &&
+    record.isSidechain !== true &&
+    ['user', 'assistant', 'system', 'attachment'].includes(record.type)
+  ) {
     state.chain.push({ uuid: record.uuid, created: state.fresh })
   }
   return [...out.values()]

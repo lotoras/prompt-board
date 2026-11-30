@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SESSION_EVENT_PREFIX } from '../../../../../shared/chat'
 import type { ChatMeta } from '../../../../../shared/types'
 import { api } from '../../../lib/api'
 import { AttachmentChip } from '../Composer'
@@ -6,7 +7,8 @@ import { AttachmentChip } from '../Composer'
 /** Messages sent while Claude works. Claude picks them up by itself unless the user stops it first
  * or takes them back with Undo. */
 export function QueuedMessages({ chat }: { chat: ChatMeta }): React.JSX.Element | null {
-  const queued = chat.queued ?? []
+  // A session event that waits in the master chat is not a message of the user.
+  const queued = (chat.queued ?? []).filter((m) => !m.text.startsWith(SESSION_EVENT_PREFIX))
   const listKey = queued.map((m) => m.id).join()
   const [stoppedFor, setStoppedFor] = useState<string | null>(null)
   const [undoingFor, setUndoingFor] = useState<string | null>(null)

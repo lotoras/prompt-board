@@ -63,7 +63,19 @@ export interface RunnerDeps {
   onRateLimit?(info: unknown, account: ClaudeAccountId): void
   /** `/clear` ended the conversation; the CLI continues under a new session id. */
   onConversationCleared?(chatId: string): void
+  /** Query options that replace the defaults for this chat (used for the master chat). */
+  optionsFor?(chat: ChatMeta): Promise<Record<string, unknown> | undefined>
   idleCloseMs?: number
+}
+
+/** A question, plan or permission of a chat that waits for the user. */
+export interface PendingRequest {
+  toolUseId: string
+  kind: 'question' | 'plan' | 'permission'
+  input: Record<string, unknown>
+  /** Permission only: the prompt sentence and the one-line target. */
+  title?: string
+  summary?: string
 }
 
 export interface ChatRunner {
@@ -78,6 +90,8 @@ export interface ChatRunner {
   answerQuestion(chatId: string, toolUseId: string, answers: Record<string, string> | null): boolean
   decidePlan(chatId: string, toolUseId: string, decision: PlanDecision): boolean
   decidePermission(chatId: string, toolUseId: string, decision: PermissionDecision): boolean
+  /** What the chat waits for right now, oldest first. */
+  pending(chatId: string): PendingRequest[]
   setPermissionMode(chatId: string, mode: PermissionModeId): Promise<void>
   rewind(
     chat: ChatMeta,
@@ -626,7 +640,8 @@ export function createChatRunner(deps: RunnerDeps): ChatRunner {
       canUseTool: (name: string, input: Record<string, unknown>, opts: SdkMessage) =>
         makeCanUseTool(slotRef.current as Slot)(name, input, opts),
       ...(resume ? { resume: chat.sessionId } : { sessionId: chat.sessionId }),
-      ...(fork !== undefined ? { resumeSessionAt: fork } : {})
+      ...(fork !== undefined ? { resumeSessionAt: fork } : {}),
+      ...((await deps.optionsFor?.(chat)) ?? {})
     }
     const query = sdk.query({ prompt: queue.iterable, options })
     startedSessions.add(chat.sessionId)
@@ -814,6 +829,15 @@ export function createChatRunner(deps: RunnerDeps): ChatRunner {
       emit(chatId, [{ ...p.item, state: d.allow ? 'allowed' : 'denied' }])
       deps.emitStatus(chatId, 'busy')
       return true
+    },
+
+    pending(chatId) {
+      return [...(slots.get(chatId)?.pending ?? [])].map(([toolUseId, p]) => ({
+        toolUseId,
+        kind: p.kind,
+        input: p.input,
+        ...(p.item ? { title: p.item.title, summary: p.item.summary } : {})
+      }))
     },
 
     async setPermissionMode(chatId, mode) {

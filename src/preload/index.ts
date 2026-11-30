@@ -67,9 +67,11 @@ const api: Api = {
   },
   sync: {
     getStatus: () => ipcRenderer.invoke(IPC_CHANNELS.sync.getStatus),
-    configure: (input: SyncConfigureInput) => ipcRenderer.invoke(IPC_CHANNELS.sync.configure, input),
+    configure: (input: SyncConfigureInput) =>
+      ipcRenderer.invoke(IPC_CHANNELS.sync.configure, input),
     signOut: () => ipcRenderer.invoke(IPC_CHANNELS.sync.signOut),
-    getConfig: (): Promise<SyncConfigView | null> => ipcRenderer.invoke(IPC_CHANNELS.sync.getConfig),
+    getConfig: (): Promise<SyncConfigView | null> =>
+      ipcRenderer.invoke(IPC_CHANNELS.sync.getConfig),
     onStatus: (cb: (status: SyncStatus) => void) => {
       const listener = (_event: unknown, status: SyncStatus): void => cb(status)
       ipcRenderer.on(IPC_CHANNELS.sync.status, listener)
@@ -135,6 +137,7 @@ const api: Api = {
     setActive: (projectKey: string, tab: string) =>
       ipcRenderer.invoke(IPC_CHANNELS.chat.setActive, projectKey, tab),
     openInTui: (chatId: string) => ipcRenderer.invoke(IPC_CHANNELS.chat.openInTui, chatId),
+    setViewing: (chatId: string | null) => ipcRenderer.invoke(IPC_CHANNELS.chat.setViewing, chatId),
     decidePermission: (chatId: string, toolUseId: string, decision: PermissionDecision) =>
       ipcRenderer.invoke(IPC_CHANNELS.chat.decidePermission, chatId, toolUseId, decision),
     rewind: (input: ChatRewindInput) => ipcRenderer.invoke(IPC_CHANNELS.chat.rewind, input),
@@ -158,7 +161,8 @@ const api: Api = {
   git: {
     info: (cwd: string) => ipcRenderer.invoke(IPC_CHANNELS.git.info, cwd),
     branches: (projectKey: string) => ipcRenderer.invoke(IPC_CHANNELS.git.branches, projectKey),
-    changes: (cwd: string, dirs?: string[]) => ipcRenderer.invoke(IPC_CHANNELS.git.changes, cwd, dirs)
+    changes: (cwd: string, dirs?: string[]) =>
+      ipcRenderer.invoke(IPC_CHANNELS.git.changes, cwd, dirs)
   },
   rate: {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.rate.get),

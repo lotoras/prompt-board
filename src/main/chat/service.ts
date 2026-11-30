@@ -8,12 +8,15 @@ import { pathToFileURL } from 'url'
 import {
   DEFAULT_PERMISSION_MODE,
   DEFAULT_TOGGLES,
+  EFFORT_LEVELS,
   staleAnswerText,
-  stalePlanText
+  stalePlanText,
+  suggestBranchName
 } from '../../shared/chat'
 import { pathKey, projectPaths, projectRootOf } from '../../shared/pathKey'
 import {
   IPC_CHANNELS,
+  MASTER_PROJECT_KEY,
   type ClaudeAccountId,
   type ChatCreateInput,
   type ChatCreateResult,
@@ -31,6 +34,7 @@ import {
   type QueuedMessage,
   type PersistedChatsState,
   type PlanDecision,
+  type Project,
   type RateLimits,
   type SessionInfo,
   type SessionsSnapshot,
@@ -52,6 +56,22 @@ import {
 } from '../sessions/watcher'
 import { readImage } from './attachments'
 import { loadClaudeDefaults } from './defaults'
+import {
+  MASTER_EFFORT,
+  MASTER_MODEL,
+  MASTER_TITLE,
+  buildMasterServer,
+  createEventWatcher,
+  createMasterTools,
+  describePending,
+  isMasterChat,
+  masterQueryOptions,
+  masterSystemPrompt,
+  resolveProject,
+  type EventWatcher,
+  type MasterProject,
+  type MasterService
+} from './master'
 import { createRateLimitTracker } from './rateLimits'
 import { createChatRunner, type ChatRunner } from './runner'
 import { listProjectSessions } from './sessionIndex'
@@ -111,6 +131,11 @@ interface Ctx {
   rateSecond: ReturnType<typeof createRateLimitTracker>
   rateTimers: ReturnType<typeof setTimeout>[]
   commandsCache: Map<string, { at: number; list: SlashCommandInfo[] }>
+  /** The chat on screen in the renderer (null = a board or nothing). */
+  viewing: string | null
+  /** The master works on a message the user typed; false for a turn that a session event started. */
+  masterUserTurn: boolean
+  watcher: EventWatcher
 }
 
 let ctx: Ctx | null = null
@@ -128,14 +153,22 @@ let cachedClaudePath: string | undefined
 
 function claudePath(): string {
   if (cachedClaudePath) return cachedClaudePath
-  const fallback = join(os.homedir(), '.local', 'bin', process.platform === 'win32' ? 'claude.exe' : 'claude')
+  const fallback = join(
+    os.homedir(),
+    '.local',
+    'bin',
+    process.platform === 'win32' ? 'claude.exe' : 'claude'
+  )
   try {
     const out = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['claude'], {
       encoding: 'utf-8',
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'ignore']
     })
-    const lines = out.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+    const lines = out
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
     cachedClaudePath =
       (process.platform === 'win32' ? lines.find((l) => /\.exe$/i.test(l)) : undefined) ??
       lines[0] ??
@@ -150,19 +183,24 @@ function claudePath(): string {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type SdkModule = any
 
-async function loadSdk(): Promise<SdkModule> {
+async function loadEsm(name: string, entry: string[]): Promise<SdkModule> {
   // The SDK is ESM-only; a plain import() would be rewritten to require() in the CJS main bundle.
   const dynamicImport = new Function('s', 'return import(s)') as (s: string) => Promise<SdkModule>
   try {
-    return await dynamicImport(SDK_MODULE)
+    return await dynamicImport(name)
   } catch (err) {
-    const entry = join(app.getAppPath(), 'node_modules', '@anthropic-ai', 'claude-agent-sdk', 'sdk.mjs')
     try {
-      return await dynamicImport(pathToFileURL(entry).href)
+      return await dynamicImport(
+        pathToFileURL(join(app.getAppPath(), 'node_modules', ...entry)).href
+      )
     } catch {
       throw err
     }
   }
+}
+
+function loadSdk(): Promise<SdkModule> {
+  return loadEsm(SDK_MODULE, ['@anthropic-ai', 'claude-agent-sdk', 'sdk.mjs'])
 }
 
 // ---------------------------------------------------------------------------
@@ -349,7 +387,10 @@ async function readNewLines(tail: Tail): Promise<string[]> {
     const end = buffer.lastIndexOf(0x0a)
     if (end < 0) return []
     tail.offset += end + 1
-    return buffer.subarray(0, end + 1).toString('utf-8').split('\n')
+    return buffer
+      .subarray(0, end + 1)
+      .toString('utf-8')
+      .split('\n')
   } finally {
     await handle.close()
   }
@@ -448,7 +489,23 @@ export function initChatService(getWindow: () => BrowserWindow | null): void {
     rate: createRateLimitTracker(Date.now),
     rateSecond: createRateLimitTracker(Date.now),
     rateTimers: [],
-    commandsCache: new Map()
+    commandsCache: new Map(),
+    viewing: null,
+    masterUserTurn: false,
+    watcher: createEventWatcher({
+      isActiveTab: (chatId) => c.viewing === chatId && (getWindow()?.isFocused() ?? false),
+      push: pushMasterEvent,
+      summary: async (chatId) => (await summaryOf(chatId)).text,
+      now: Date.now,
+      setTimer: (fn, ms) => {
+        const timer = setTimeout(() => {
+          void Promise.resolve()
+            .then(fn)
+            .catch((err) => console.error('master event failed', err))
+        }, ms)
+        timer.unref?.()
+      }
+    })
   }
   ctx = c
 
@@ -458,6 +515,7 @@ export function initChatService(getWindow: () => BrowserWindow | null): void {
     readImage,
     parserFor,
     emitItems: sendItems,
+    optionsFor: masterOptionsFor,
     onConversationCleared(chatId) {
       void restart(chatId, 'fresh').catch((err) => console.error('reset after /clear failed', err))
     },
@@ -467,6 +525,7 @@ export function initChatService(getWindow: () => BrowserWindow | null): void {
     emitStatus(chatId, status, waitingFor) {
       const chat = findOwn(chatId)
       if (!chat) return
+      const before = overlay.get(chat.sessionId)?.status ?? 'idle'
       if (status === 'idle') {
         overlay.delete(chat.sessionId)
         chat.updatedAt = Date.now()
@@ -484,6 +543,7 @@ export function initChatService(getWindow: () => BrowserWindow | null): void {
       }
       void refreshSnapshotNow(getWindow)
       scheduleBroadcast()
+      reportToMaster(chat, before, status, waitingFor)
     },
     emitMeta(chatId, patch) {
       const live = c.live.get(chatId) ?? { mode: 'sdk' as ChatMode }
@@ -505,6 +565,7 @@ export function initChatService(getWindow: () => BrowserWindow | null): void {
 
   c.ready = (async () => {
     c.state = await loadChatsState()
+    await ensureMasterChat(c)
     c.snapshot = (await buildCurrentSnapshot().catch(() => null)) ?? c.snapshot
     scheduleBroadcast()
   })().catch((err) => console.error('chat service init failed', err))
@@ -685,10 +746,12 @@ async function update(chatId: string, patch: ChatPatch): Promise<ChatMeta> {
   return metaFor(chatId) as ChatMeta
 }
 
-async function send(input: ChatSendInput): Promise<void> {
+async function send(input: ChatSendInput, opts?: { event?: boolean }): Promise<void> {
   const c = await ready()
   const chat = findOwn(input.chatId)
   if (!chat) throw new Error('This session is read-only here')
+  // Fail closed: a session event also ends the user's turn, so no answer goes out unseen.
+  if (isMasterChat(chat)) c.masterUserTurn = !opts?.event
   if (c.live.get(chat.chatId)?.mode === 'tui') throw new Error('This chat is open in the terminal')
   assertNotElsewhere(chat.chatId)
 
@@ -714,12 +777,15 @@ async function send(input: ChatSendInput): Promise<void> {
         chat.branch = (await gitInfo(chat.cwd)).branch
       }
       if (PLACEHOLDER_TITLES.has(chat.title) && !chat.cardId) {
-        const first = input.text.split(/\r?\n/).find((l) => l.trim())?.trim()
+        const first = input.text
+          .split(/\r?\n/)
+          .find((l) => l.trim())
+          ?.trim()
         if (first) chat.title = first.slice(0, TITLE_MAX)
       }
       c.parsers.delete(chat.chatId)
     }
-    chat.toggles = input.toggles
+    if (!opts?.event) chat.toggles = input.toggles
     chat.updatedAt = Date.now()
 
     await c.runner.send(
@@ -770,7 +836,11 @@ async function answer(
   if (answers) await sendStale(chatId, staleAnswerText(answers))
 }
 
-async function decidePlan(chatId: string, toolUseId: string, decision: PlanDecision): Promise<void> {
+async function decidePlan(
+  chatId: string,
+  toolUseId: string,
+  decision: PlanDecision
+): Promise<void> {
   if (need().runner.decidePlan(chatId, toolUseId, decision)) return
   settleCard(chatId, toolUseId, (item) =>
     item.kind === 'plan' ? { ...item, state: decision.approve ? 'approved' : 'rejected' } : null
@@ -817,7 +887,7 @@ async function restart(chatId: string, mode: ChatRestartMode): Promise<ChatMeta>
   if (mode === 'fresh') {
     chat.sessionId = randomUUID()
     chat.started = false
-    chat.title = 'New chat'
+    chat.title = isMasterChat(chat) ? MASTER_TITLE : 'New chat'
     chat.updatedAt = Date.now()
     c.parsers.delete(chatId)
     c.tails.delete(chatId)
@@ -836,7 +906,10 @@ async function restart(chatId: string, mode: ChatRestartMode): Promise<ChatMeta>
  * `parentUuid` of the transcript record with `uuid` (null = first message), or undefined when the
  * transcript or the record is missing.
  */
-async function transcriptParentOf(sessionId: string, uuid: string): Promise<string | null | undefined> {
+async function transcriptParentOf(
+  sessionId: string,
+  uuid: string
+): Promise<string | null | undefined> {
   const path = await locateTranscript(sessionId)
   if (!path) return undefined
   const text = await fs.readFile(path, 'utf8').catch(() => '')
@@ -900,7 +973,10 @@ async function rewind(input: ChatRewindInput): Promise<void> {
   return send_()
 }
 
-async function listSessions(projectKey: string, opts?: { offset?: number }): Promise<PastSession[]> {
+async function listSessions(
+  projectKey: string,
+  opts?: { offset?: number }
+): Promise<PastSession[]> {
   const c = await ready()
   const project = (await listProjects()).find((p) => p.projectKey === projectKey)
   const keys = project ? projectPaths(project).map(pathKey) : [projectKey]
@@ -929,7 +1005,8 @@ async function listCommands(chatId: string): Promise<SlashCommandInfo[]> {
 async function close(chatId: string): Promise<void> {
   const c = await ready()
   const chat = findOwn(chatId)
-  if (!chat) return
+  // The master chat is pinned: it cannot be closed.
+  if (!chat || isMasterChat(chat)) return
   c.runner.close(chatId)
   const ptyId = c.live.get(chatId)?.ptyId
   if (ptyId) killPty(ptyId)
@@ -956,6 +1033,10 @@ async function setActive(projectKey: string, tab: string): Promise<void> {
   const c = await ready()
   c.state.activeByProject[projectKey] = tab
   void persist()
+}
+
+async function setViewing(chatId: string | null): Promise<void> {
+  need().viewing = chatId
 }
 
 function assertNotElsewhere(chatId: string): void {
@@ -993,6 +1074,8 @@ async function openInTui(chatId: string): Promise<{ ptyId: string }> {
   const c = await ready()
   const chat = findOwn(chatId)
   if (!chat) throw new Error('Only chats started here can be opened in the terminal')
+  if (isMasterChat(chat))
+    throw new Error('The master chat has no terminal: its tools only exist here')
   // Already in the TUI (e.g. the renderer reloaded): hand back the running terminal so the
   // drawer re-attaches instead of starting a second clauded on the same session.
   const running = c.live.get(chatId)
@@ -1023,6 +1106,241 @@ async function openInTui(chatId: string): Promise<{ ptyId: string }> {
   c.live.set(chatId, { ...(c.live.get(chatId) ?? {}), mode: 'tui', ptyId })
   scheduleBroadcast()
   return { ptyId }
+}
+
+// ---------------------------------------------------------------------------
+// Master chat (see ./master.ts)
+// ---------------------------------------------------------------------------
+
+/** The one pinned master chat: created on the first start, then kept in `chats.json`. */
+async function ensureMasterChat(c: Ctx): Promise<void> {
+  // A neutral folder; the isolation itself comes from `settingSources: []` in the query options.
+  const cwd = join(app.getPath('userData'), 'master')
+  await fs
+    .mkdir(cwd, { recursive: true })
+    .catch((err) => console.error('master folder failed', err))
+  let chat = c.state.chats.find(isMasterChat)
+  if (!chat) {
+    const now = Date.now()
+    chat = {
+      chatId: randomUUID(),
+      projectKey: MASTER_PROJECT_KEY,
+      sessionId: randomUUID(),
+      title: MASTER_TITLE,
+      cwd,
+      model: MASTER_MODEL,
+      effort: MASTER_EFFORT,
+      toggles: DEFAULT_TOGGLES,
+      permissionMode: DEFAULT_PERMISSION_MODE,
+      started: false,
+      createdAt: now,
+      updatedAt: now
+    }
+    c.state.chats.unshift(chat)
+  }
+  chat.cwd = cwd
+  c.state.activeByProject[MASTER_PROJECT_KEY] = chat.chatId
+  void persist()
+}
+
+async function masterProjects(): Promise<(MasterProject & { project: Project })[]> {
+  return (await listProjects()).map((project) => ({
+    projectKey: project.projectKey,
+    name: project.name,
+    basePath: localProjectPath(project),
+    project
+  }))
+}
+
+async function masterOptionsFor(chat: ChatMeta): Promise<Record<string, unknown> | undefined> {
+  if (!isMasterChat(chat)) return undefined
+  const [sdk, zod, projects] = await Promise.all([
+    loadSdk(),
+    loadEsm('zod', ['zod', 'index.js']),
+    masterProjects().catch(() => [])
+  ])
+  // A new server for every query: an MCP server instance connects to one transport only.
+  const server = buildMasterServer(sdk, zod.z, createMasterTools(masterService))
+  return masterQueryOptions(server, masterSystemPrompt(projects))
+}
+
+function projectNameOf(projectKey: string, cwd: string): string {
+  return need().snapshot?.projects.find((p) => p.projectKey === projectKey)?.name ?? basename(cwd)
+}
+
+/** What the chat waits for, in words; falls back to the kind (`question`, `plan`, `permission`). */
+function waitingTextOf(chatId: string, waitingFor?: string): string | undefined {
+  const pending = need().runner.pending(chatId)
+  const wanted = pending.filter((p) => p.kind === waitingFor).pop() ?? pending[pending.length - 1]
+  return wanted ? describePending(wanted) : waitingFor
+}
+
+function reportToMaster(
+  chat: PersistedChat,
+  prev: ChatMeta['status'],
+  next: ChatMeta['status'],
+  waitingFor?: string
+): void {
+  const c = need()
+  if (isMasterChat(chat)) {
+    if (next === 'idle') c.masterUserTurn = false
+    return
+  }
+  c.watcher.onStatus(
+    {
+      chatId: chat.chatId,
+      projectKey: chat.projectKey,
+      projectName: projectNameOf(chat.projectKey, chat.cwd),
+      title: ownMeta(chat, sessionIndex()).title
+    },
+    prev,
+    next,
+    next === 'waiting' ? waitingTextOf(chat.chatId, waitingFor) : undefined
+  )
+}
+
+async function pushMasterEvent(text: string): Promise<void> {
+  const c = ctx
+  const master = c?.state.chats.find(isMasterChat)
+  if (!c || !master) return
+  await send(
+    {
+      chatId: master.chatId,
+      text,
+      attachments: [],
+      toggles: { ...DEFAULT_TOGGLES, fanOut: master.toggles.fanOut }
+    },
+    { event: true }
+  )
+}
+
+/** Last assistant text of a chat and the number of files it changed. */
+async function summaryOf(chatId: string): Promise<{ text: string; changedFiles: number }> {
+  const c = await ready()
+  if (!chatIdentity(chatId)) throw new Error(`Unknown chat: ${chatId}`)
+  await ensureHistory(chatId)
+  if (chatId.startsWith('ext:')) await tailChat(chatId)
+  const items = getItems(c.parsers.get(chatId) ?? createParserState())
+  let text = ''
+  const files = new Set<string>()
+  for (const item of items) {
+    if (item.kind === 'assistant' && !item.streaming) text = item.markdown
+    else if (item.kind === 'tool' && item.diff) files.add(item.diff.file)
+  }
+  return { text, changedFiles: files.size }
+}
+
+const masterService: MasterService = {
+  async listSessions() {
+    await ready()
+    return buildMetas()
+      .filter((m) => !isMasterChat(m) && m.started)
+      .map((m) => {
+        const waitingFor = m.waitingFor ? waitingTextOf(m.chatId, m.waitingFor) : undefined
+        return {
+          chatId: m.chatId,
+          project: projectNameOf(m.projectKey, m.cwd),
+          title: m.title,
+          status: m.status,
+          ...(waitingFor ? { waitingFor } : {}),
+          updatedAt: m.statusUpdatedAt ?? m.updatedAt,
+          model: m.model,
+          external: m.mode === 'external'
+        }
+      })
+  },
+
+  async startSession(input) {
+    if (!input.prompt.trim()) throw new Error('The prompt is empty')
+    const projects = await masterProjects()
+    const target = resolveProject(projects, input.projectKey)
+    if (!target) {
+      const known = projects.map((p) => `${p.name} (key: ${p.projectKey})`).join(', ') || 'none'
+      throw new Error(`Unknown project: ${input.projectKey}. Known projects: ${known}`)
+    }
+    if (input.effort && !EFFORT_LEVELS.includes(input.effort)) {
+      throw new Error(`Unknown effort: ${input.effort}`)
+    }
+    const { chat } = await create({ projectKey: target.projectKey })
+    try {
+      // Without model or effort the chat keeps the defaults from `create` (./defaults.ts).
+      if (input.model || input.effort) {
+        await update(chat.chatId, {
+          ...(input.model ? { model: input.model } : {}),
+          ...(input.effort ? { effort: input.effort } : {})
+        })
+      }
+      await send({
+        chatId: chat.chatId,
+        text: input.prompt,
+        attachments: [],
+        toggles: DEFAULT_TOGGLES,
+        ...(input.worktree
+          ? {
+              workspace: {
+                newWorktree: true,
+                newBranch: true,
+                branchName: suggestBranchName(input.prompt)
+              }
+            }
+          : {})
+      })
+    } catch (err) {
+      await close(chat.chatId)
+      throw err
+    }
+    return {
+      chatId: chat.chatId,
+      title: findOwn(chat.chatId)?.title ?? chat.title,
+      project: target.name
+    }
+  },
+
+  async sendToSession(chatId, text) {
+    await ready()
+    const own = findOwn(chatId)
+    if (!own || isMasterChat(own)) throw new Error(`Unknown chat: ${chatId}`)
+    if (!text.trim()) throw new Error('The message is empty')
+    const busy = metaFor(chatId)?.status !== 'idle'
+    await send({ chatId, text, attachments: [], toggles: own.toggles })
+    return busy ? 'queued' : 'sent'
+  },
+
+  async answerSession(chatId, reply) {
+    const c = await ready()
+    const own = findOwn(chatId)
+    if (!own || isMasterChat(own)) throw new Error(`Unknown chat: ${chatId}`)
+    const request = c.runner.pending(chatId)[0]
+    if (!request) throw new Error('This session does not wait for an answer right now.')
+    if (request.kind === 'question') {
+      if (!reply.answers) throw new Error('This is a question: give `answers`.')
+      await answer(chatId, request.toolUseId, reply.answers)
+      return 'Answered the question. The session continues.'
+    }
+    if (reply.approve === undefined) throw new Error(`This is a ${request.kind}: give \`approve\`.`)
+    if (request.kind === 'plan') {
+      await decidePlan(
+        chatId,
+        request.toolUseId,
+        reply.approve
+          ? { approve: true }
+          : { approve: false, feedback: reply.message ?? 'The user rejected the plan.' }
+      )
+      return reply.approve ? 'Plan approved. The session continues.' : 'Plan rejected.'
+    }
+    await decidePermission(
+      chatId,
+      request.toolUseId,
+      reply.approve
+        ? { allow: true }
+        : { allow: false, ...(reply.message ? { message: reply.message } : {}) }
+    )
+    return reply.approve ? 'Allowed. The session continues.' : 'Denied.'
+  },
+
+  sessionSummary: summaryOf,
+
+  userSpoke: () => ctx?.masterUserTurn ?? false
 }
 
 async function shutdown(): Promise<void> {
@@ -1059,6 +1377,7 @@ export const chatService = {
   close,
   history,
   setActive,
+  setViewing,
   openInTui,
   takeOver,
   shutdown

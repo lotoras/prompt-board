@@ -1,6 +1,6 @@
 import type { StateCreator } from 'zustand'
 import { suggestBranchName, toChatToggles } from '../../../shared/chat'
-import { statusTone } from '../../../shared/types'
+import { MASTER_PROJECT_KEY, statusTone } from '../../../shared/types'
 import { withoutKey } from '../lib/objects'
 import type {
   AccountInfo,
@@ -143,7 +143,8 @@ export const createChatsSlice: StateCreator<StoreState, [], [], ChatsSlice> = (s
       try {
         const list = await api.chat.listCommands(chatId)
         // An empty list means the lookup failed; storing it would block every retry.
-        if (list.length) set((state) => ({ slashCommands: { ...state.slashCommands, [chatId]: list } }))
+        if (list.length)
+          set((state) => ({ slashCommands: { ...state.slashCommands, [chatId]: list } }))
       } catch (error) {
         console.error(error)
       } finally {
@@ -259,7 +260,9 @@ export const createChatsSlice: StateCreator<StoreState, [], [], ChatsSlice> = (s
       set((state) => ({
         chats: state.chats.map((c) => (c.chatId === chatId ? { ...c, ...patch } : c)),
         // Each account has its own skills, so its `/` suggestions must load again.
-        ...(patch.account !== undefined ? { slashCommands: withoutKey(state.slashCommands, chatId) } : {}),
+        ...(patch.account !== undefined
+          ? { slashCommands: withoutKey(state.slashCommands, chatId) }
+          : {}),
         ...(patch.toggles
           ? { toggleDefaults: { ...state.toggleDefaults, [chat.projectKey]: patch.toggles } }
           : {})
@@ -325,7 +328,9 @@ export const createChatsSlice: StateCreator<StoreState, [], [], ChatsSlice> = (s
     },
     dropTuiPty: (ptyId) =>
       set((state) => {
-        const chatId = Object.keys(state.tuiPtyByChat).find((id) => state.tuiPtyByChat[id] === ptyId)
+        const chatId = Object.keys(state.tuiPtyByChat).find(
+          (id) => state.tuiPtyByChat[id] === ptyId
+        )
         if (!chatId) return state
         return {
           tuiPtyByChat: withoutKey(state.tuiPtyByChat, chatId),
@@ -338,17 +343,22 @@ export const createChatsSlice: StateCreator<StoreState, [], [], ChatsSlice> = (s
     takeOverChat: async (chatId) => {
       const chat = await api.chat.takeOver(chatId)
       set((state) => ({
-        chats: [...state.chats.filter((c) => c.chatId !== chatId && c.chatId !== chat.chatId), chat],
+        chats: [
+          ...state.chats.filter((c) => c.chatId !== chatId && c.chatId !== chat.chatId),
+          chat
+        ],
         activeByProject: { ...state.activeByProject, [chat.projectKey]: chat.chatId }
       }))
       fire(() => api.chat.setActive(chat.projectKey, chat.chatId))
     },
     chatsFor: (projectKey) => get().chats.filter((c) => c.projectKey === projectKey),
     activeTabFor: (projectKey) => {
+      // The master view has one fixed tab: the master chat.
+      if (projectKey === MASTER_PROJECT_KEY) {
+        return get().chats.find((c) => c.projectKey === MASTER_PROJECT_KEY)?.chatId ?? BOARD_TAB
+      }
       const tab = get().activeByProject[projectKey]
-      return tab && tab !== BOARD_TAB && get().chats.some((c) => c.chatId === tab)
-        ? tab
-        : BOARD_TAB
+      return tab && tab !== BOARD_TAB && get().chats.some((c) => c.chatId === tab) ? tab : BOARD_TAB
     }
   }
 }

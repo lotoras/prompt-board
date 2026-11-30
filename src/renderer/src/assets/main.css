@@ -257,6 +257,11 @@ svg.i.sm { width: 13px; height: 13px; }
 .plan-body h3 { margin: 0 0 6px; font-size: 14px; color: var(--text); font-weight: 600; }
 .plan textarea { display: block; margin: 0 10px; width: calc(100% - 20px); min-height: 64px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: rgb(0 0 0 / 0.35); color: var(--text); resize: vertical; }
 .sys { align-self: center; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--faint); }
+.evt-group { display: flex; flex-direction: column; gap: 2px; }
+.evt { display: flex; align-items: flex-start; gap: 7px; padding: 4px 8px; border-radius: 7px; font-size: 12px; line-height: 1.45; color: var(--muted); text-align: left; }
+.evt .i { flex: none; margin-top: 2px; color: var(--faint); }
+.evt:not(:disabled):hover { background: var(--surface); color: var(--text); }
+.nav-item .master-dot { margin-left: auto; }
 
 /* ---------- composer ---------- */
 .dock { padding: 0 24px 12px; flex: none; }

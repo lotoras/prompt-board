@@ -40,7 +40,9 @@ export function useIpcBootstrap(): void {
       .list()
       .then(({ chats, activeByProject }) => {
         if (chatsPushed) {
-          useStore.getState().setActiveByProject({ ...activeByProject, ...useStore.getState().activeByProject })
+          useStore
+            .getState()
+            .setActiveByProject({ ...activeByProject, ...useStore.getState().activeByProject })
           return
         }
         useStore.getState().setChats(chats)
@@ -92,8 +94,22 @@ export function useIpcBootstrap(): void {
     const unsubHistory = useStore.subscribe(ensureHistory)
     ensureHistory()
 
+    // Main must know the chat on screen: the master chat gets no event for it.
+    let viewing: string | null | undefined
+    const reportViewing = (): void => {
+      const s = useStore.getState()
+      const tab = s.view.kind === 'project' ? s.activeTabFor(s.view.projectKey) : BOARD_TAB
+      const next = tab === BOARD_TAB ? null : tab
+      if (next === viewing) return
+      viewing = next
+      void Promise.resolve(api.chat.setViewing(next)).catch((error) => console.error(error))
+    }
+    const unsubViewing = useStore.subscribe(reportViewing)
+    reportViewing()
+
     return () => {
       unsubHistory()
+      unsubViewing()
       unsubChime()
       unsubscribe()
       unsubProjects()

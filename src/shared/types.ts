@@ -100,6 +100,8 @@ export interface ProjectInput {
 // ---------------------------------------------------------------------------
 
 export const GLOBAL_BOARD_PROJECT_KEY = '__global__'
+/** `projectKey` of the one pinned master chat (it starts and watches the other sessions). */
+export const MASTER_PROJECT_KEY = '__master__'
 export const FOR_LATER_COLUMN_ID = 'for-later'
 export const DONE_COLUMN_ID = 'done'
 
@@ -467,6 +469,8 @@ export type ChatItem =
       state: 'pending' | 'allowed' | 'denied'
     }
   | { kind: 'system'; id: string; text: string; tone?: 'info' | 'error' }
+  /** Session events pushed into the master chat: one `[session event] …` line per session. */
+  | { kind: 'event'; id: string; lines: string[] }
   | { kind: 'command'; id: string; name: string; args: string }
   | { kind: 'turn-end'; id: string; durationMs: number }
 
@@ -513,7 +517,8 @@ export interface ChatSendInput {
 
 export type PlanDecision = { approve: true } | { approve: false; feedback: string }
 
-export type PermissionDecision = { allow: true; always?: boolean } | { allow: false; message?: string }
+export type PermissionDecision =
+  { allow: true; always?: boolean } | { allow: false; message?: string }
 
 /** Edit a sent user message: fork at its parent and send `text` instead. */
 export interface ChatRewindInput {
@@ -560,11 +565,7 @@ export interface SlashCommandInfo {
 
 /** `seven_day_fable` comes from the usage response's `rate_limits.model_scoped` row "Fable". */
 export type RateLimitWindowId =
-  | 'five_hour'
-  | 'seven_day'
-  | 'seven_day_opus'
-  | 'seven_day_fable'
-  | 'seven_day_sonnet'
+  'five_hour' | 'seven_day' | 'seven_day_opus' | 'seven_day_fable' | 'seven_day_sonnet'
 
 export interface RateLimitWindow {
   id: RateLimitWindowId
@@ -691,6 +692,7 @@ export const IPC_CHANNELS = {
     history: 'chat:history',
     setActive: 'chat:setActive',
     openInTui: 'chat:openInTui',
+    setViewing: 'chat:setViewing',
     decidePermission: 'chat:decidePermission',
     rewind: 'chat:rewind',
     restart: 'chat:restart',
@@ -791,6 +793,8 @@ export interface Api {
     history(chatId: string): Promise<ChatItem[]>
     setActive(projectKey: string, tab: string): Promise<void>
     openInTui(chatId: string): Promise<{ ptyId: string }>
+    /** The chat on screen right now (null = none). The master chat gets no events for it. */
+    setViewing(chatId: string | null): Promise<void>
     decidePermission(chatId: string, toolUseId: string, decision: PermissionDecision): Promise<void>
     rewind(input: ChatRewindInput): Promise<void>
     restart(chatId: string, mode: ChatRestartMode): Promise<ChatMeta>

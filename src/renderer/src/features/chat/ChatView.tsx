@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { FileDiff, Monitor, SquareKanban, Terminal } from 'lucide-react'
 import { projectRootOf } from '../../../../shared/pathKey'
-import { statusTone } from '../../../../shared/types'
+import { MASTER_PROJECT_KEY, statusTone } from '../../../../shared/types'
 import type { ChatItem, ChatMeta } from '../../../../shared/types'
 import { formatRelativeTime, formatTokens } from '../../lib/format'
 import { useStore } from '../../store'
@@ -14,6 +14,7 @@ import { AgentCard } from './items/AgentCard'
 import { AssistantText } from './items/AssistantText'
 import { CommandChip } from './items/CommandChip'
 import { EditDiff } from './items/EditDiff'
+import { EventRow } from './items/EventRow'
 import { PermissionCard } from './items/PermissionCard'
 import { PlanCard } from './items/PlanCard'
 import { QuestionCard } from './items/QuestionCard'
@@ -35,6 +36,8 @@ function Block({ block, chatId }: { block: RenderBlock; chatId: string }): React
   switch (block.type) {
     case 'user':
       return <UserMessage chatId={chatId} item={block.item} />
+    case 'event':
+      return <EventRow item={block.item} />
     case 'worklog':
       return (
         <WorkLog
@@ -64,7 +67,11 @@ function Block({ block, chatId }: { block: RenderBlock; chatId: string }): React
 }
 
 function blockKey(block: RenderBlock, index: number): string {
-  return block.type === 'worklog' ? block.id : 'item' in block ? `${block.type}:${block.item.id}` : String(index)
+  return block.type === 'worklog'
+    ? block.id
+    : 'item' in block
+      ? `${block.type}:${block.item.id}`
+      : String(index)
 }
 
 export function ChatView({ chat }: { chat: ChatMeta }): React.JSX.Element {
@@ -105,15 +112,17 @@ export function ChatView({ chat }: { chat: ChatMeta }): React.JSX.Element {
   const tone = statusTone(chat)
   const external = chat.mode === 'external'
   const draft = !chat.started && items.length === 0
+  // The master chat has no workspace: no changes, no terminal, no branch.
+  const master = chat.projectKey === MASTER_PROJECT_KEY
 
   return (
     <>
       {draft ? (
         <div className="chat-head">
-          <span className="chat-title">New chat</span>
-          <span className="pill">Draft</span>
+          <span className="chat-title">{master ? chat.title : 'New chat'}</span>
+          {!master && <span className="pill">Draft</span>}
           <span className="head-spacer" />
-          <span className="head-meta">{projectName}</span>
+          {!master && <span className="head-meta">{projectName}</span>}
         </div>
       ) : (
         <div className="chat-head">
@@ -144,19 +153,21 @@ export function ChatView({ chat }: { chat: ChatMeta }): React.JSX.Element {
             </span>
           ) : null}
           <span className="head-meta when">{formatRelativeTime(chat.updatedAt)}</span>
-          <button
-            type="button"
-            className={`ghost-btn${changesOpen ? ' on' : ''}`}
-            title="Show the files changed in this chat"
-            aria-label="Changes"
-            aria-pressed={changesOpen}
-            onClick={() => setChangesOpen(!changesOpen)}
-          >
-            <FileDiff className="i sm" strokeWidth={1.8} />
-            <span className="lbl">Changes</span>
-            {changedCount > 0 && <span className="num">{changedCount}</span>}
-          </button>
-          {!external && (
+          {!master && (
+            <button
+              type="button"
+              className={`ghost-btn${changesOpen ? ' on' : ''}`}
+              title="Show the files changed in this chat"
+              aria-label="Changes"
+              aria-pressed={changesOpen}
+              onClick={() => setChangesOpen(!changesOpen)}
+            >
+              <FileDiff className="i sm" strokeWidth={1.8} />
+              <span className="lbl">Changes</span>
+              {changedCount > 0 && <span className="num">{changedCount}</span>}
+            </button>
+          )}
+          {!external && !master && (
             <button
               type="button"
               className="ghost-btn"
@@ -171,13 +182,23 @@ export function ChatView({ chat }: { chat: ChatMeta }): React.JSX.Element {
       )}
       {draft ? (
         <div className="empty">
-          <div>
-            <h1>{`What should Claude work on in ${projectName}?`}</h1>
-            <p>
-              New chats run in <span className="path">{projectPath}</span> on its current branch, unless
-              you turn on a new worktree or branch below.
-            </p>
-          </div>
+          {master ? (
+            <div>
+              <h1>What should your sessions work on?</h1>
+              <p>
+                Give a task and name the project. The master chat starts the session, tells you when
+                a session needs you or is done, and answers questions about all sessions.
+              </p>
+            </div>
+          ) : (
+            <div>
+              <h1>{`What should Claude work on in ${projectName}?`}</h1>
+              <p>
+                New chats run in <span className="path">{projectPath}</span> on its current branch,
+                unless you turn on a new worktree or branch below.
+              </p>
+            </div>
+          )}
         </div>
       ) : (
         <div
@@ -198,7 +219,7 @@ export function ChatView({ chat }: { chat: ChatMeta }): React.JSX.Element {
       )}
       <div className="dock">
         <Composer chat={chat} />
-        <WorkspaceBar chat={chat} />
+        {!master && <WorkspaceBar chat={chat} />}
       </div>
     </>
   )

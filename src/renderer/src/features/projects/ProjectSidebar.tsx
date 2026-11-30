@@ -1,6 +1,21 @@
-import { useMemo } from 'react'
-import { Calendar, Plus, SquarePen, SquareKanban, Volume2, VolumeX, X } from 'lucide-react'
-import { DONE_COLUMN_ID, FOR_LATER_COLUMN_ID, statusTone } from '../../../../shared/types'
+import { useEffect, useMemo } from 'react'
+import {
+  Calendar,
+  Plus,
+  SquarePen,
+  SquareKanban,
+  Volume2,
+  VolumeX,
+  Waypoints,
+  X
+} from 'lucide-react'
+import { pathKey } from '../../../../shared/pathKey'
+import {
+  DONE_COLUMN_ID,
+  FOR_LATER_COLUMN_ID,
+  MASTER_PROJECT_KEY,
+  statusTone
+} from '../../../../shared/types'
 import { useStore } from '../../store'
 import { formatRelativeTime, todayLocalISO } from '../../lib/format'
 import { playCoinBlip } from '../../lib/retroSound'
@@ -24,6 +39,7 @@ export function ProjectSidebar(): React.JSX.Element {
   const setSyncModalOpen = useStore((s) => s.setSyncModalOpen)
   const soundEnabled = useStore((s) => s.soundEnabled)
   const setSoundEnabled = useStore((s) => s.setSoundEnabled)
+  const toggleChatAck = useStore((s) => s.toggleChatAck)
 
   const { openCount, dueCount, overdue } = useMemo(() => {
     const today = todayLocalISO()
@@ -48,6 +64,20 @@ export function ProjectSidebar(): React.JSX.Element {
     }
     return map
   }, [chats])
+
+  // The master chat is pinned above the projects; its own folder is not a project.
+  const master = chats.find((c) => c.projectKey === MASTER_PROJECT_KEY)
+  const masterFolder = master ? pathKey(master.cwd) : undefined
+  const masterTone = master ? statusTone(master) : 'idle'
+  const masterDot: ProjectDot =
+    masterTone === 'attention' ? 'attention' : masterTone === 'busy' ? 'busy' : 'none'
+  const masterOn = view.kind === 'project' && view.projectKey === MASTER_PROJECT_KEY
+  const masterId = master?.chatId
+
+  // The master view has no tab dot to click: a report counts as seen while the view is open.
+  useEffect(() => {
+    if (masterOn && masterId && masterTone === 'attention') toggleChatAck(masterId)
+  }, [masterOn, masterId, masterTone, toggleChatAck])
 
   const syncLabel =
     syncStatus.state === 'disabled'
@@ -99,6 +129,19 @@ export function ProjectSidebar(): React.JSX.Element {
         </button>
         <button
           type="button"
+          className={`nav-item${masterOn ? ' on' : ''}`}
+          title="Starts sessions in your projects and reports when one needs you or is done"
+          onClick={() => setView({ kind: 'project', projectKey: MASTER_PROJECT_KEY })}
+        >
+          <Waypoints className="i" strokeWidth={1.8} />
+          <span>Master</span>
+          <span
+            className={`dot ${masterDot} master-dot`}
+            title={masterDot === 'attention' ? 'needs attention' : undefined}
+          />
+        </button>
+        <button
+          type="button"
           className={`nav-item${view.kind === 'global-board' && globalBoardMode === 'board' ? ' on' : ''}`}
           onClick={() => showGlobal('board')}
         >
@@ -117,11 +160,16 @@ export function ProjectSidebar(): React.JSX.Element {
         </button>
         <div className="side-label">
           <span>Projects</span>
-          <button type="button" aria-label="New project" onClick={() => setProjectModal({ mode: 'create' })}>
+          <button
+            type="button"
+            aria-label="New project"
+            onClick={() => setProjectModal({ mode: 'create' })}
+          >
             <Plus className="i sm" strokeWidth={1.8} />
           </button>
         </div>
         {projects.map((project) => {
+          if (project.projectKey === masterFolder) return null
           const entry = byProject.get(project.projectKey)
           const dot: ProjectDot =
             entry?.dot === 'attention' || project.needsAttention
@@ -138,7 +186,11 @@ export function ProjectSidebar(): React.JSX.Element {
               onEdit={() =>
                 setProjectModal(
                   project.source === 'auto'
-                    ? { mode: 'promote', projectKey: project.projectKey, suggestedName: project.name }
+                    ? {
+                        mode: 'promote',
+                        projectKey: project.projectKey,
+                        suggestedName: project.name
+                      }
                     : { mode: 'edit', projectKey: project.projectKey }
                 )
               }
@@ -167,7 +219,12 @@ export function ProjectSidebar(): React.JSX.Element {
           <span>{soundEnabled ? 'Sound on' : 'Sound off'}</span>
         </button>
         <span className="spacer" />
-        <button type="button" className="foot-btn" title="Supabase sync" onClick={() => setSyncModalOpen(true)}>
+        <button
+          type="button"
+          className="foot-btn"
+          title="Supabase sync"
+          onClick={() => setSyncModalOpen(true)}
+        >
           <span className={`ok ${syncDotColor(syncStatus)}`} />
           <span>{syncLabel}</span>
         </button>

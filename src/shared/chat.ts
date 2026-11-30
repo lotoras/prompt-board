@@ -36,6 +36,25 @@ export const DIRECTIVE_LINES = {
 /** Header line of the attached-files block composePrompt appends for non-image files. */
 export const ATTACHED_FILES_HEADER = 'Attached files:'
 
+/** First words of every session-event line that main pushes into the master chat. */
+export const SESSION_EVENT_PREFIX = '[session event]'
+const EVENT_CHAT_REF = /\s*\[chat:([^\]\s]+)\]\s*$/
+
+/** `[session event] project · title finished: text [chat:id]` → the text to show and the chat id. */
+export function parseEventLine(line: string): { text: string; chatId?: string } {
+  const body = line.startsWith(SESSION_EVENT_PREFIX)
+    ? line.slice(SESSION_EVENT_PREFIX.length)
+    : line
+  const ref = EVENT_CHAT_REF.exec(body)
+  return {
+    text: (ref ? body.slice(0, ref.index) : body).trim(),
+    ...(ref ? { chatId: ref[1] } : {})
+  }
+}
+
+/** In-app link to a chat tab, as a markdown href: `[title](#chat=<chatId>)`. */
+export const CHAT_LINK_PREFIX = '#chat='
+
 export const DEFAULT_TOGGLES: ChatToggles = { codex: 'off', fanOut: false, think: false }
 
 /**
@@ -56,8 +75,16 @@ export function toChatToggles(value: unknown): ChatToggles {
 /** Composer mode options, in Shift+Tab cycle order (as in the Claude Code TUI). */
 export const PERMISSION_MODES: { id: PermissionModeId; label: string; description: string }[] = [
   { id: 'default', label: 'Ask', description: 'Asks before edits and commands' },
-  { id: 'acceptEdits', label: 'Accept edits', description: 'Edits files freely, asks before commands' },
-  { id: 'plan', label: 'Plan', description: 'Plans first and never asks for access; you approve the plan' },
+  {
+    id: 'acceptEdits',
+    label: 'Accept edits',
+    description: 'Edits files freely, asks before commands'
+  },
+  {
+    id: 'plan',
+    label: 'Plan',
+    description: 'Plans first and never asks for access; you approve the plan'
+  },
   { id: 'bypassPermissions', label: 'Full access', description: 'Never asks (like clauded)' }
 ]
 
