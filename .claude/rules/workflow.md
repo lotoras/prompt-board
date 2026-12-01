@@ -31,9 +31,11 @@ tools on demand. Spawn agents only for a context reason (step 4), never to split
      what you must understand, and known files, you read yourself, once;
    - **no, and the parts are independent** (multi-concern review, research sweep, many-file
      mechanical edits, independent layers) → a Workflow of fresh workers, only for files you have
-     not already read — `electron-main-coder` / `react-coder` / `testing-coder` with
-     `model: "sonnet"` for well-specified code, `model: "haiku"` for verbatim edits, and no model
-     for review, design or debugging (it then runs on the session model at the session's effort);
+     not already read — `electron-main-coder` / `react-coder` / `testing-coder`. By
+     default set no `model` on a worker, so it runs on the session model at the session's effort:
+     a cheaper model also makes mistakes on work that looks mechanical. This is a default, not a
+     ban: a cheaper model is fine for a part you judge simple and low-risk, and Haiku fits well
+     for locating things;
    - **it must not see how the work was done** → black-box verification: `testing-coder` red tests
      or a Codex review.
 
