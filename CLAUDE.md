@@ -59,7 +59,7 @@ src/main/kanban/store.ts
 src/main/pty/{manager,reconcile,persistence,queryInjector}.ts
 src/preload/index.ts               # window.api bridge
 src/renderer/src/{main.tsx,App.tsx,Shell.tsx}
-src/renderer/src/features/{chat,kanban,projects,sync,terminal}/
+src/renderer/src/features/{chat,kanban,projects,sessions,sync,terminal}/
 src/renderer/src/store/            # Zustand (chatsSlice, boards, projects, sessions, ui, sync)
 src/shared/{types.ts,chat.ts,pathKey.ts}
 design/preview.html                # signed-off visual contract
