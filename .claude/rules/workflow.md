@@ -19,9 +19,11 @@ tools on demand. Spawn agents only for a context reason (step 4), never to split
    refactors, no new files or abstractions the task doesn't need. Ambiguity or several valid
    approaches → ask the user.
 3. **Tests** — check for existing tests covering the behavior; if none exist, suggest the right
-   test type and ask. Planned multi-file work → `testing-coder` writes the red tests from the plan
-   first (black-box; Codex writes them only when the user says "use codex"). Small changes → write
-   the test yourself.
+   test type and ask. For code with automated tests, write the failing test first and watch it
+   fail (use the `test-driven-development` skill); config, docs and prompt files are exempt.
+   Planned multi-file work → `testing-coder` writes the red tests from the plan first (black-box;
+   Codex writes them only when the user says "use codex"). Small changes → write the test
+   yourself, before the code.
 4. **Build** — in the main loop. Before any spawn ask: does the agent need this conversation's
    context?
    - **yes** → do it yourself, or use a fork (same model, shared cache) for a side task or a second
