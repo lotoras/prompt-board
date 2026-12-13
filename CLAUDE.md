@@ -91,13 +91,12 @@ Reorder writes a fractional-index `order` (no mass renumber). Persist to
 
 ## Workflow
 
-**For any change request, follow `.claude/rules/workflow.md`.** Work in one main loop — read, plan
-(`.claude/plans/<slug>.md` for multi-step work), edit, run the checks and verify yourself. Spawn
-only for a context reason: a fork when the work needs this conversation's context, Haiku `Explore`
-to locate things in an unknown scope (it returns paths, not conclusions), a Workflow of fresh
-workers for independent parallel parts (by default no `model`, so a worker runs on the session
-model; a cheaper model is fine for a part you judge simple and low-risk), or black-box verification (`testing-coder` red tests from
-the plan for planned multi-file work; Codex only when the user says "use codex").
+**For any change request, read `.claude/rules/workflow.md`.** Claude or Codex can lead.
+Keep the chosen driver for planning, edits, checks and fixes. For multi-step work, write
+`.claude/plans/<slug>.md`. Use the driver's native search workers and fresh workers for independent work.
+For planned multi-file work, use the testing-coder brief for black-box tests. Only Claude
+needs the "use codex" opt-in to delegate test writing to Codex.
+Use the global threebrain skill for reviews. Only Astra 6.3 and Fable 5.2 review.
 
 Agents in `.claude/agents/`:
 - `electron-main-architect` / `electron-main-coder` — main process, IPC, filesystem/OS, kanban store, preload bridge, pty.
