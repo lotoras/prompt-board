@@ -1,6 +1,6 @@
 ---
 name: electron-main-architect
-description: "On-demand Electron main-process design pass for prompt-board — use only when the user asks for a separate plan or design review (the main loop plans by default). Scopes where logic lives (the IPC contract, session-registry/transcript readers, chokidar watchers, PID-liveness, the kanban store, the node-pty manager), weighs trade-offs and writes a step-by-step plan to .claude/plans/. Reads and reasons — never writes code."
+description: "Design changes to Electron main process, IPC, preload and shared contracts only when the user requests a separate design pass."
 tools: Bash, Read, Glob, Grep, Write, Agent(Explore, general-purpose)
 model: inherit
 color: blue

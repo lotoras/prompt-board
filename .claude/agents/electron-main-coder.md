@@ -1,6 +1,6 @@
 ---
 name: electron-main-coder
-description: "Use this agent for implementing Electron main-process code in prompt-board — IPC handlers, session registry/liveness/transcript/watcher modules, the kanban store, the preload bridge, and the node-pty manager. Use for parallel fan-out — independent files or layers side by side in a Workflow, or a many-file mechanical edit; sequential work stays in the main loop. Executes a plan file or an exact brief. Runs on the session model by default. Enforces main-only filesystem/OS access, a typed IPC contract in src/shared/types.ts, and no Node in the renderer."
+description: "Implement independent changes to Electron main process, IPC, preload and shared contracts from a plan or brief."
 tools: Bash, Glob, Grep, Read, Edit, Write
 model: inherit
 color: cyan

@@ -92,11 +92,7 @@ Reorder writes a fractional-index `order` (no mass renumber). Persist to
 ## Workflow
 
 **For any change request, read `.claude/rules/workflow.md`.** Claude or Codex can lead.
-Keep the chosen driver for planning, edits, checks and fixes. For multi-step work, write
-`.claude/plans/<slug>.md`. Use the driver's native search workers and fresh workers for independent work.
-For planned multi-file work, use the testing-coder brief for black-box tests. Only Claude
-needs the "use codex" opt-in to delegate test writing to Codex.
-Use the global threebrain skill for reviews. Only Astra 6.3 and Fable 5.2 review.
+Follow that file for planning, tests, worker selection and verification. Use threebrain for reviews.
 
 Agents in `.claude/agents/`:
 - `electron-main-architect` / `electron-main-coder` — main process, IPC, filesystem/OS, kanban store, preload bridge, pty.
