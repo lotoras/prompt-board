@@ -76,6 +76,28 @@ describe('RateMeters', () => {
     expect(screen.getByRole('meter', { name: '7d Fable usage' }).getAttribute('aria-valuenow')).toBe('7')
   })
 
+  it('shows each Claude 5h reset directly below its percentage and leaves Codex unchanged', () => {
+    const first = NOW + 60 * 60000
+    const second = NOW + 90 * 60000
+    const limits = (resetsAt: number): RateLimits => ({
+      available: true,
+      updatedAt: NOW,
+      windows: [{ id: 'five_hour', pct: 42, resetsAt }]
+    })
+    seed({ ...limits(first), second: limits(second), codex: limits(first) })
+    render(<RateMeters />)
+    const row = (name: string) => screen.getByRole('meter', { name }).closest('.rate-row')
+    expect(row('5h usage')?.nextElementSibling?.textContent).toBe(`resets ${formatResetDay(first)}`)
+    expect(row('Claude 2 5h usage')?.nextElementSibling?.textContent).toBe(`resets ${formatResetDay(second)}`)
+    expect(row('Codex 5h usage')?.closest('.rate-item')?.textContent).toBe('5h42%')
+  })
+
+  it.each([undefined, NOW - 60000])('hides missing or expired 5h resets (%s)', (resetsAt) => {
+    seed({ available: true, updatedAt: NOW, windows: [{ id: 'five_hour', pct: 42, resetsAt }] })
+    render(<RateMeters />)
+    expect(screen.getByRole('meter').closest('.rate-item')?.textContent).toBe('5h42%')
+  })
+
   it('titles the row with the reset countdown', () => {
     seed({
       available: true,
@@ -97,13 +119,11 @@ describe('RateMeters', () => {
         { id: 'seven_day_fable', pct: 7, resetsAt: at + 20_000 }
       ]
     })
-    const { container } = render(<RateMeters />)
-    const lines = container.querySelectorAll('.rate-reset')
-    expect(lines).toHaveLength(2)
-    expect(lines[0].textContent).toBe(`7d resets ${formatResetDay(at)} · in 2d 4h`)
-    expect(lines[1].textContent).toBe(`7d Fable resets ${formatResetDay(at + 20_000)} · in 2d 4h`)
-    // The lines sit right above the first weekly row.
-    expect(lines[1].nextElementSibling?.textContent).toContain('7d')
+    render(<RateMeters />)
+    const resetBelow = (name: string) =>
+      screen.getByRole('meter', { name }).closest('.rate-row')?.nextElementSibling?.textContent
+    expect(resetBelow('7d usage')).toBe(`7d resets ${formatResetDay(at)} · in 2d 4h`)
+    expect(resetBelow('7d Fable usage')).toBe(`7d Fable resets ${formatResetDay(at + 20_000)} · in 2d 4h`)
   })
 
   it('shows one labelled line per distinct weekly reset', () => {

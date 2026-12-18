@@ -19,6 +19,9 @@ export const CLAUDE_ACCOUNTS: ReadonlyArray<{ id: ClaudeAccountId; label: string
   { id: 2, label: 'Claude 2' }
 ]
 
+/** Which CLI drives a chat: Claude Code (Agent SDK) or Codex (`codex app-server`). */
+export type ChatAgent = 'claude' | 'codex'
+
 export interface AccountInfo {
   id: ClaudeAccountId
   label: string
@@ -208,8 +211,13 @@ export interface PtySpawnInput {
   freshFallback?: boolean // caller knows the previous session is unresumable; print the notice
   /** Working dir: the project basePath (default) or a path inside `<basePath>/.claude/worktrees/`. */
   cwd?: string
-  /** `claude` (default) runs clauded; `shell` opens a plain PowerShell (terminal drawer). */
-  mode?: 'claude' | 'shell'
+  /**
+   * `claude` (default) runs clauded; `shell` opens a plain PowerShell (terminal drawer);
+   * `codex` runs the Codex TUI (`codex resume <resumeSessionId>` or a fresh `codex`).
+   */
+  mode?: 'claude' | 'shell' | 'codex'
+  /** Codex only: extra CLI args, e.g. `['-m', 'gpt-6.3-astra']`. */
+  codexArgs?: string[]
   account?: ClaudeAccountId // default 1
 }
 
@@ -251,7 +259,8 @@ export interface PersistedTerminalsState {
 // Chats (Agent-SDK driven conversations — the T3-style chat view)
 // ---------------------------------------------------------------------------
 
-export type EffortLevel = 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+/** `ultra` exists only for Codex chats (Claude uses low to max). */
+export type EffortLevel = 'low' | 'medium' | 'high' | 'xhigh' | 'max' | 'ultra'
 export type CodexLevel = 'off' | 'tests' | 'full'
 /**
  * Claude Code permission modes offered in the composer: `bypassPermissions` = "Full access"
@@ -266,6 +275,8 @@ export interface ChatToggles {
   fanOut: boolean
   /** Think harder: appends `ultrathink` to the prompt (deeper reasoning for that message). */
   think: boolean
+  /** Codex only: run turns with the `persistent` effort (keeps working on long tasks). */
+  persistent: boolean
 }
 
 /** New-chat workspace choice, applied once before the first send. */
@@ -304,6 +315,8 @@ export interface ChatMeta {
   permissionMode: PermissionModeId
   /** The Claude login this chat runs under. Fixed after the first send. */
   account: ClaudeAccountId
+  /** The CLI that drives this chat. Fixed after the first send. Codex: `sessionId` = thread id. */
+  agent: ChatAgent
   contextTokens?: number
   contextWindow?: number
   totalTokens?: number
@@ -341,8 +354,9 @@ export type PersistedChat = Omit<
   | 'contextWindow'
   | 'totalTokens'
   | 'account'
+  | 'agent'
   | 'queued'
-> & { account?: ClaudeAccountId }
+> & { account?: ClaudeAccountId; agent?: ChatAgent }
 
 export interface PersistedChatsState {
   /** Own chats in tab order (all projects). */
@@ -493,6 +507,7 @@ export interface ChatCreateInput {
   title?: string
   /** Ignored when resuming: a session stays on the account that owns its transcript. */
   account?: ClaudeAccountId
+  agent?: ChatAgent
 }
 
 export interface ChatCreateResult {
@@ -501,7 +516,7 @@ export interface ChatCreateResult {
 }
 
 export type ChatPatch = Partial<
-  Pick<ChatMeta, 'model' | 'effort' | 'toggles' | 'title' | 'permissionMode' | 'account'>
+  Pick<ChatMeta, 'model' | 'effort' | 'toggles' | 'title' | 'permissionMode' | 'account' | 'agent'>
 >
 
 export interface ChatSendInput {
@@ -583,6 +598,8 @@ export interface RateLimits {
   updatedAt: number
   /** Claude 2, when this device has that account and it reports limits. */
   second?: RateLimits
+  /** Codex (ChatGPT login), when the Codex CLI reports limits. */
+  codex?: RateLimits
 }
 
 export interface GitInfo {
@@ -714,6 +731,9 @@ export const IPC_CHANNELS = {
   accounts: {
     list: 'accounts:list'
   },
+  codex: {
+    available: 'codex:available'
+  },
   attachments: {
     pick: 'attachments:pick',
     describe: 'attachments:describe',
@@ -821,6 +841,10 @@ export interface Api {
   }
   accounts: {
     list(): Promise<AccountInfo[]>
+  }
+  codex: {
+    /** True when the Codex CLI is installed and logged in on this device. */
+    available(): Promise<boolean>
   }
   attachments: {
     /** Opens the native file picker (multi-select). */

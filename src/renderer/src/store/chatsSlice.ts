@@ -51,9 +51,11 @@ export interface ChatsSlice {
   tuiPtyByChat: Record<string, string>
   rateLimits: RateLimits | null
   accounts: AccountInfo[]
+  codexAvailable: boolean
   slashCommands: Record<string, SlashCommandInfo[]>
   setRateLimits: (limits: RateLimits | null) => void
   setAccounts: (accounts: AccountInfo[]) => void
+  setCodexAvailable: (available: boolean) => void
   loadSlashCommands: (chatId: string) => Promise<void>
   clearChat: (chatId: string) => void
   setChats: (chats: ChatMeta[]) => void
@@ -134,9 +136,11 @@ export const createChatsSlice: StateCreator<StoreState, [], [], ChatsSlice> = (s
     tuiPtyByChat: {},
     rateLimits: null,
     accounts: [],
+    codexAvailable: false,
     slashCommands: {},
     setRateLimits: (rateLimits) => set({ rateLimits }),
     setAccounts: (accounts) => set({ accounts }),
+    setCodexAvailable: (codexAvailable) => set({ codexAvailable }),
     loadSlashCommands: async (chatId) => {
       if (get().slashCommands[chatId] || loadingCommands.has(chatId)) return
       loadingCommands.add(chatId)
@@ -197,7 +201,8 @@ export const createChatsSlice: StateCreator<StoreState, [], [], ChatsSlice> = (s
         remembered &&
         (remembered.codex !== chat.toggles.codex ||
           remembered.fanOut !== chat.toggles.fanOut ||
-          remembered.think !== chat.toggles.think)
+          remembered.think !== chat.toggles.think ||
+          remembered.persistent !== chat.toggles.persistent)
       ) {
         get().updateChat(chat.chatId, { toggles: remembered })
       }

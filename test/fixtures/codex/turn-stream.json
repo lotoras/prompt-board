@@ -1,0 +1,1031 @@
+{
+ "notifications": [
+  {
+   "method": "thread/status/changed",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "status": {
+     "type": "active",
+     "activeFlags": []
+    }
+   }
+  },
+  {
+   "method": "turn/started",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turn": {
+     "id": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+     "clientTurnId": null,
+     "rootTurnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+     "items": [],
+     "itemsView": "notLoaded",
+     "status": "inProgress",
+     "error": null,
+     "startedAt": 1797154008,
+     "completedAt": null,
+     "durationMs": null
+    }
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "userMessage",
+     "id": "01a26eb9-f817-7ee2-8ca8-6c03678c352f",
+     "clientId": null,
+     "content": [
+      {
+       "type": "text",
+       "text": "Run `dir` in the shell, then change the word hello in a.txt to bye. Reply in one short sentence.",
+       "text_elements": []
+      }
+     ],
+     "startedAtMs": 1797154011166,
+     "completedAtMs": null
+    },
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "startedAtMs": 1797154011166
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "userMessage",
+     "id": "01a26eb9-f817-7ee2-8ca8-6c03678c352f",
+     "clientId": null,
+     "content": [
+      {
+       "type": "text",
+       "text": "Run `dir` in the shell, then change the word hello in a.txt to bye. Reply in one short sentence.",
+       "text_elements": []
+      }
+     ],
+     "startedAtMs": 1797154011166,
+     "completedAtMs": 1797154011166
+    },
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "contentTokenCount": null,
+    "completedAtMs": 1797154011166
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+     "text": "",
+     "phase": "commentary",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1797154013203,
+     "completedAtMs": null
+    },
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "startedAtMs": 1797154013203
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": "I"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": "’ll"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": " run"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": " `"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": "dir"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": "`"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": " first"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": ","
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": " then"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": " edit"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": " `"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": "a"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": ".txt"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+    "delta": "`."
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+     "text": "I’ll run `dir` first, then edit `a.txt`.",
+     "phase": "commentary",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1797154013203,
+     "completedAtMs": 1797154013635
+    },
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "contentTokenCount": 15,
+    "completedAtMs": 1797154013635
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "commandExecution",
+     "id": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+     "pluginId": null,
+     "scriptPath": null,
+     "command": "\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command 'dir; Get-Content -LiteralPath a.txt -Raw'",
+     "cwd": "C:\\work\\demo",
+     "processId": "32893",
+     "source": "unifiedExecStartup",
+     "status": "inProgress",
+     "commandActions": [
+      {
+       "type": "unknown",
+       "command": "dir; Get-Content -LiteralPath a.txt -Raw"
+      }
+     ],
+     "aggregatedOutput": null,
+     "exitCode": null,
+     "durationMs": null,
+     "startedAtMs": 1797154014710,
+     "completedAtMs": null
+    },
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "startedAtMs": 1797154014710
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "\r\n"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "\r\n"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "    Directory: C:\\work\\demo"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "\r\n"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "\r\n"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "\r\n"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "Mode                 LastWriteTime         Length Name                                                                 "
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "\r\n"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "----                 -------------         ------ ----                                                                 "
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "\r\n"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "-a----        13/12/2026     10:21              6 a.txt                                                                "
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "\r\n"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "hello\n"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "\r\n"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "\r\n"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+    "delta": "\r\n"
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "commandExecution",
+     "id": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+     "pluginId": null,
+     "scriptPath": null,
+     "command": "\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command 'dir; Get-Content -LiteralPath a.txt -Raw'",
+     "cwd": "C:\\work\\demo",
+     "processId": "32893",
+     "source": "unifiedExecStartup",
+     "status": "completed",
+     "commandActions": [
+      {
+       "type": "unknown",
+       "command": "dir; Get-Content -LiteralPath a.txt -Raw"
+      }
+     ],
+     "aggregatedOutput": "\r\n\r\n    Directory: C:\\work\\demo\r\n\r\n\r\nMode                 LastWriteTime         Length Name                                                                 \r\n----                 -------------         ------ ----                                                                 \r\n-a----        13/12/2026     10:21              6 a.txt                                                                \r\nhello\n\r\n\r\n\r\n",
+     "exitCode": 0,
+     "durationMs": 793,
+     "startedAtMs": 1797154014710,
+     "completedAtMs": 1797154015504
+    },
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "contentTokenCount": null,
+    "completedAtMs": 1797154015504
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 11790,
+      "inputTokens": 11734,
+      "cachedInputTokens": 9856,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 56,
+      "reasoningOutputTokens": 0
+     },
+     "last": {
+      "totalTokens": 11790,
+      "inputTokens": 11734,
+      "cachedInputTokens": 9856,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 56,
+      "reasoningOutputTokens": 0
+     },
+     "modelContextWindow": 258400
+    }
+   }
+  },
+  {
+   "method": "account/rateLimits/updated",
+   "params": {
+    "rateLimits": {
+     "limitId": "codex",
+     "limitName": null,
+     "normalModelSlug": null,
+     "primary": {
+      "usedPercent": 0,
+      "windowDurationMins": 10080,
+      "resetsAt": 1797758510
+     },
+     "secondary": null,
+     "credits": {
+      "hasCredits": false,
+      "unlimited": false,
+      "balance": null
+     },
+     "individualLimit": null,
+     "spendControlReached": null,
+     "planType": "plus",
+     "rateLimitReachedType": null
+    }
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "commandExecution",
+     "id": "exec-97450441-bd2e-4a7b-b3c9-86fe69a3b921",
+     "pluginId": null,
+     "scriptPath": null,
+     "command": "\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command '$p = (Resolve-Path a.txt).Path; [IO.File]::WriteAllText($p,[IO.File]::ReadAllText($p).Replace('\"'hello','bye')); Get-Content a.txt\"",
+     "cwd": "C:\\work\\demo",
+     "processId": "18814",
+     "source": "unifiedExecStartup",
+     "status": "inProgress",
+     "commandActions": [
+      {
+       "type": "unknown",
+       "command": "$p = (Resolve-Path a.txt).Path; [IO.File]::WriteAllText($p,[IO.File]::ReadAllText($p).Replace('hello','bye')); Get-Content a.txt"
+      }
+     ],
+     "aggregatedOutput": null,
+     "exitCode": null,
+     "durationMs": null,
+     "startedAtMs": 1797154018881,
+     "completedAtMs": null
+    },
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "startedAtMs": 1797154018881
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-97450441-bd2e-4a7b-b3c9-86fe69a3b921",
+    "delta": "bye"
+   }
+  },
+  {
+   "method": "item/commandExecution/outputDelta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "exec-97450441-bd2e-4a7b-b3c9-86fe69a3b921",
+    "delta": "\r\n"
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "commandExecution",
+     "id": "exec-97450441-bd2e-4a7b-b3c9-86fe69a3b921",
+     "pluginId": null,
+     "scriptPath": null,
+     "command": "\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command '$p = (Resolve-Path a.txt).Path; [IO.File]::WriteAllText($p,[IO.File]::ReadAllText($p).Replace('\"'hello','bye')); Get-Content a.txt\"",
+     "cwd": "C:\\work\\demo",
+     "processId": "18814",
+     "source": "unifiedExecStartup",
+     "status": "completed",
+     "commandActions": [
+      {
+       "type": "unknown",
+       "command": "$p = (Resolve-Path a.txt).Path; [IO.File]::WriteAllText($p,[IO.File]::ReadAllText($p).Replace('hello','bye')); Get-Content a.txt"
+      }
+     ],
+     "aggregatedOutput": "bye\r\n",
+     "exitCode": 0,
+     "durationMs": 637,
+     "startedAtMs": 1797154018881,
+     "completedAtMs": 1797154019518
+    },
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "contentTokenCount": null,
+    "completedAtMs": 1797154019518
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 23734,
+      "inputTokens": 23611,
+      "cachedInputTokens": 21504,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 123,
+      "reasoningOutputTokens": 0
+     },
+     "last": {
+      "totalTokens": 11944,
+      "inputTokens": 11877,
+      "cachedInputTokens": 11648,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 67,
+      "reasoningOutputTokens": 0
+     },
+     "modelContextWindow": 258400
+    }
+   }
+  },
+  {
+   "method": "account/rateLimits/updated",
+   "params": {
+    "rateLimits": {
+     "limitId": "codex",
+     "limitName": null,
+     "normalModelSlug": null,
+     "primary": {
+      "usedPercent": 0,
+      "windowDurationMins": 10080,
+      "resetsAt": 1797758510
+     },
+     "secondary": null,
+     "credits": {
+      "hasCredits": false,
+      "unlimited": false,
+      "balance": null
+     },
+     "individualLimit": null,
+     "spendControlReached": null,
+     "planType": "plus",
+     "rateLimitReachedType": null
+    }
+   }
+  },
+  {
+   "method": "item/started",
+   "params": {
+    "item": {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+     "text": "",
+     "phase": "final_answer",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1797154021736,
+     "completedAtMs": null
+    },
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "startedAtMs": 1797154021736
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": "I"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": " ran"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": " `"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": "dir"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": "`"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": " and"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": " changed"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": " `"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": "hello"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": "`"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": " to"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": " `"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": "bye"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": "`"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": " in"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": " `"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": "a"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": ".txt"
+   }
+  },
+  {
+   "method": "item/agentMessage/delta",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "itemId": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+    "delta": "`."
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+     "text": "I ran `dir` and changed `hello` to `bye` in `a.txt`.",
+     "phase": "final_answer",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1797154021736,
+     "completedAtMs": 1797154022106
+    },
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "contentTokenCount": 20,
+    "completedAtMs": 1797154022106
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 35726,
+      "inputTokens": 35580,
+      "cachedInputTokens": 33280,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 146,
+      "reasoningOutputTokens": 0
+     },
+     "last": {
+      "totalTokens": 11992,
+      "inputTokens": 11969,
+      "cachedInputTokens": 11776,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 23,
+      "reasoningOutputTokens": 0
+     },
+     "modelContextWindow": 258400
+    }
+   }
+  },
+  {
+   "method": "account/rateLimits/updated",
+   "params": {
+    "rateLimits": {
+     "limitId": "codex",
+     "limitName": null,
+     "normalModelSlug": null,
+     "primary": {
+      "usedPercent": 0,
+      "windowDurationMins": 10080,
+      "resetsAt": 1797758510
+     },
+     "secondary": null,
+     "credits": {
+      "hasCredits": false,
+      "unlimited": false,
+      "balance": null
+     },
+     "individualLimit": null,
+     "spendControlReached": null,
+     "planType": "plus",
+     "rateLimitReachedType": null
+    }
+   }
+  },
+  {
+   "method": "thread/status/changed",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "status": {
+     "type": "idle"
+    }
+   }
+  },
+  {
+   "method": "turn/completed",
+   "params": {
+    "threadId": "01a26eb9-ee1a-72f1-a252-16786c64fed5",
+    "turn": {
+     "id": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+     "clientTurnId": null,
+     "rootTurnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+     "items": [
+      {
+       "type": "agentMessage",
+       "moderation": null,
+       "id": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+       "text": "I ran `dir` and changed `hello` to `bye` in `a.txt`.",
+       "phase": "final_answer",
+       "memoryCitation": null,
+       "delivery": null,
+       "questions": null,
+       "startedAtMs": 1797154021736,
+       "completedAtMs": 1797154022106
+      }
+     ],
+     "itemsView": "summary",
+     "status": "completed",
+     "error": null,
+     "startedAt": 1797154008,
+     "completedAt": 1797154022,
+     "durationMs": 13294
+    }
+   }
+  }
+ ],
+ "history": [
+  {
+   "id": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+   "clientTurnId": null,
+   "rootTurnId": "01a26eb9-ef7a-7f83-bced-0f56720bc9db",
+   "items": [
+    {
+     "type": "userMessage",
+     "id": "01a26eb9-f817-7ee2-8ca8-6c03678c352f",
+     "clientId": null,
+     "content": [
+      {
+       "type": "text",
+       "text": "Run `dir` in the shell, then change the word hello in a.txt to bye. Reply in one short sentence.",
+       "text_elements": []
+      }
+     ],
+     "startedAtMs": 1797154011166,
+     "completedAtMs": 1797154011166
+    },
+    {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_0ff133a193688d78016b1e64dcf2d487d295b58b6dcc5ecb91",
+     "text": "I’ll run `dir` first, then edit `a.txt`.",
+     "phase": "commentary",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1797154013203,
+     "completedAtMs": 1797154013635
+    },
+    {
+     "type": "commandExecution",
+     "id": "exec-feaf634b-332f-4c5e-a745-c68e8a771102",
+     "pluginId": null,
+     "scriptPath": null,
+     "command": "\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command 'dir; Get-Content -LiteralPath a.txt -Raw'",
+     "cwd": "C:\\work\\demo",
+     "processId": "32893",
+     "source": "unifiedExecStartup",
+     "status": "completed",
+     "commandActions": [
+      {
+       "type": "unknown",
+       "command": "dir; Get-Content -LiteralPath a.txt -Raw"
+      }
+     ],
+     "aggregatedOutput": "\r\n\r\n    Directory: C:\\work\\demo\r\n\r\n\r\nMode                 LastWriteTime         Length Name                                                                 \r\n----                 -------------         ------ ----                                                                 \r\n-a----        13/12/2026     10:21              6 a.txt                                                                \r\nhello\n\r\n\r\n\r\n",
+     "exitCode": 0,
+     "durationMs": 793,
+     "startedAtMs": 1797154014710,
+     "completedAtMs": 1797154015504
+    },
+    {
+     "type": "commandExecution",
+     "id": "exec-97450441-bd2e-4a7b-b3c9-86fe69a3b921",
+     "pluginId": null,
+     "scriptPath": null,
+     "command": "\"C:\\\\WINDOWS\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command '$p = (Resolve-Path a.txt).Path; [IO.File]::WriteAllText($p,[IO.File]::ReadAllText($p).Replace('\"'hello','bye')); Get-Content a.txt\"",
+     "cwd": "C:\\work\\demo",
+     "processId": "18814",
+     "source": "unifiedExecStartup",
+     "status": "completed",
+     "commandActions": [
+      {
+       "type": "unknown",
+       "command": "$p = (Resolve-Path a.txt).Path; [IO.File]::WriteAllText($p,[IO.File]::ReadAllText($p).Replace('hello','bye')); Get-Content a.txt"
+      }
+     ],
+     "aggregatedOutput": "bye\r\n",
+     "exitCode": 0,
+     "durationMs": 637,
+     "startedAtMs": 1797154018881,
+     "completedAtMs": 1797154019518
+    },
+    {
+     "type": "agentMessage",
+     "moderation": null,
+     "id": "msg_0ff133a193688d78016b1e64e57b6487d28c97257ad55554af",
+     "text": "I ran `dir` and changed `hello` to `bye` in `a.txt`.",
+     "phase": "final_answer",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1797154021736,
+     "completedAtMs": 1797154022106
+    }
+   ],
+   "itemsView": "full",
+   "status": "completed",
+   "error": null,
+   "startedAt": 1797154008,
+   "completedAt": 1797154022,
+   "durationMs": 13294,
+   "metadata": null
+  }
+ ]
+}

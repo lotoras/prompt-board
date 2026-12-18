@@ -18,6 +18,7 @@ import { EventRow } from './items/EventRow'
 import { PermissionCard } from './items/PermissionCard'
 import { PlanCard } from './items/PlanCard'
 import { QuestionCard } from './items/QuestionCard'
+import { ThreebrainCard, threebrainOffer } from './items/ThreebrainCard'
 import { QueuedMessages } from './items/QueuedMessages'
 import { SystemNote } from './items/SystemNote'
 import { UserMessage } from './items/UserMessage'
@@ -32,7 +33,8 @@ const STATUS_LABEL: Record<string, string> = {
   idle: 'Idle'
 }
 
-function Block({ block, chatId }: { block: RenderBlock; chatId: string }): React.JSX.Element {
+function Block({ block, chat }: { block: RenderBlock; chat: ChatMeta }): React.JSX.Element {
+  const { chatId } = chat
   switch (block.type) {
     case 'user':
       return <UserMessage chatId={chatId} item={block.item} />
@@ -54,7 +56,13 @@ function Block({ block, chatId }: { block: RenderBlock; chatId: string }): React
     case 'agent':
       return <AgentCard item={block.item} />
     case 'question':
-      return <QuestionCard chatId={chatId} item={block.item} />
+      return (
+        <QuestionCard
+          chatId={chatId}
+          item={block.item}
+          asker={chat.agent === 'codex' ? 'Astra' : 'Claude'}
+        />
+      )
     case 'plan':
       return <PlanCard chatId={chatId} item={block.item} />
     case 'permission':
@@ -98,6 +106,15 @@ export function ChatView({ chat }: { chat: ChatMeta }): React.JSX.Element {
   const stickRef = useRef(true)
 
   const last = items[items.length - 1]
+  const reply = last?.kind === 'turn-end' ? items[items.length - 2] : last
+  const offer =
+    chat.agent === 'codex' &&
+    chat.mode !== 'external' &&
+    chat.status === 'idle' &&
+    reply?.kind === 'assistant' &&
+    !reply.streaming
+      ? threebrainOffer(reply)
+      : null
   const tail = last && (last.kind === 'assistant' ? last.markdown.length : last.id)
 
   useEffect(() => {
@@ -107,7 +124,7 @@ export function ChatView({ chat }: { chat: ChatMeta }): React.JSX.Element {
   useEffect(() => {
     const el = messagesRef.current
     if (el && stickRef.current) el.scrollTop = el.scrollHeight
-  }, [chat.chatId, blocks.length, tail, chat.queued?.length])
+  }, [chat.chatId, blocks.length, tail, chat.queued?.length, offer?.id])
 
   const tone = statusTone(chat)
   const external = chat.mode === 'external'
@@ -192,7 +209,7 @@ export function ChatView({ chat }: { chat: ChatMeta }): React.JSX.Element {
             </div>
           ) : (
             <div>
-              <h1>{`What should Claude work on in ${projectName}?`}</h1>
+              <h1>{`What should ${chat.agent === 'codex' ? 'Codex' : 'Claude'} work on in ${projectName}?`}</h1>
               <p>
                 New chats run in <span className="path">{projectPath}</span> on its current branch,
                 unless you turn on a new worktree or branch below.
@@ -210,9 +227,13 @@ export function ChatView({ chat }: { chat: ChatMeta }): React.JSX.Element {
           }}
         >
           <div className="stream">
-            {blocks.map((block, i) => (
-              <Block key={blockKey(block, i)} block={block} chatId={chat.chatId} />
-            ))}
+            {blocks.map((block, i) => {
+              if (offer && block.type === 'assistant' && block.item === reply) {
+                return offer.markdown && <AssistantText key={blockKey(block, i)} item={offer} />
+              }
+              return <Block key={blockKey(block, i)} block={block} chat={chat} />
+            })}
+            {offer && <ThreebrainCard key={chat.chatId + offer.id} chat={chat} id={offer.id} />}
             <QueuedMessages chat={chat} />
           </div>
         </div>

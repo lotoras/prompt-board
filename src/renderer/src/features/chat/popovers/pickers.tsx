@@ -1,14 +1,20 @@
-import { Check, GitBranch, UserRound } from 'lucide-react'
+import { Bot, Check, GitBranch, UserRound } from 'lucide-react'
 import { EFFORT_LEVELS, MODEL_OPTIONS } from '../../../../../shared/chat'
-import type { AccountInfo, ClaudeAccountId, EffortLevel } from '../../../../../shared/types'
+import type { AccountInfo, ChatAgent, ClaudeAccountId, EffortLevel } from '../../../../../shared/types'
 import { Popover } from './Popover'
 import { EFFORT_DESCRIPTIONS, modelColor } from './pickerData'
 
-export function EffortTicks({ effort }: { effort: EffortLevel }): React.JSX.Element {
-  const idx = EFFORT_LEVELS.indexOf(effort)
+export function EffortTicks({
+  effort,
+  levels = EFFORT_LEVELS
+}: {
+  effort: EffortLevel
+  levels?: EffortLevel[]
+}): React.JSX.Element {
+  const idx = levels.indexOf(effort)
   return (
     <span className="ticks" aria-hidden="true" style={{ color: `var(--e-${effort})` }}>
-      {EFFORT_LEVELS.map((level, i) => (
+      {levels.map((level, i) => (
         <i key={level} className={i <= idx ? '' : 'off'} />
       ))}
     </span>
@@ -60,12 +66,17 @@ export function EffortPopover({
   anchor,
   started,
   current,
+  levels = EFFORT_LEVELS,
   onPick,
   onClose
-}: PickerProps & { current: EffortLevel; onPick: (e: EffortLevel) => void }): React.JSX.Element {
+}: PickerProps & {
+  current: EffortLevel
+  levels?: EffortLevel[]
+  onPick: (e: EffortLevel) => void
+}): React.JSX.Element {
   return (
     <Popover anchor={anchor} onClose={onClose}>
-      {EFFORT_LEVELS.map((level) => (
+      {levels.map((level) => (
         <button
           key={level}
           type="button"
@@ -73,7 +84,7 @@ export function EffortPopover({
           className={`pop-item${current === level ? ' sel' : ''}`}
           onClick={() => onPick(level)}
         >
-          <EffortTicks effort={level} />
+          <EffortTicks effort={level} levels={levels} />
           <span className="pi-main">
             <div>{level}</div>
             <div className="pi-desc">{EFFORT_DESCRIPTIONS[level]}</div>
@@ -88,17 +99,24 @@ export function EffortPopover({
   )
 }
 
+/** What a new chat starts with: a Claude account, or Codex. */
+export type StartChoice = { agent: 'claude'; account: ClaudeAccountId } | { agent: 'codex' }
+
 export function AccountPopover({
   anchor,
   accounts,
   current,
+  agent,
+  codexAvailable,
   onPick,
   onClose
 }: {
   anchor: HTMLElement | null
   accounts: AccountInfo[]
   current: ClaudeAccountId
-  onPick: (account: ClaudeAccountId) => void
+  agent: ChatAgent
+  codexAvailable: boolean
+  onPick: (choice: StartChoice) => void
   onClose: () => void
 }): React.JSX.Element {
   return (
@@ -109,8 +127,8 @@ export function AccountPopover({
           type="button"
           role="menuitem"
           disabled={!a.available}
-          className={`pop-item${current === a.id ? ' sel' : ''}`}
-          onClick={() => onPick(a.id)}
+          className={`pop-item${agent === 'claude' && current === a.id ? ' sel' : ''}`}
+          onClick={() => onPick({ agent: 'claude', account: a.id })}
         >
           <UserRound className="i sm" strokeWidth={1.8} />
           <span className="pi-main">{a.label}</span>
@@ -120,6 +138,20 @@ export function AccountPopover({
           </span>
         </button>
       ))}
+      <button
+        type="button"
+        role="menuitem"
+        disabled={!codexAvailable}
+        className={`pop-item${agent === 'codex' ? ' sel' : ''}`}
+        onClick={() => onPick({ agent: 'codex' })}
+      >
+        <Bot className="i sm" strokeWidth={1.8} />
+        <span className="pi-main">Codex</span>
+        {!codexAvailable && <span className="pi-desc">Not set up on this device</span>}
+        <span className="check">
+          <Check className="i sm" strokeWidth={1.8} />
+        </span>
+      </button>
     </Popover>
   )
 }

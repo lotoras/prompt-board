@@ -2,6 +2,7 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { isWebUrl } from '../shared/links'
 import { chatService, initChatService } from './chat/service'
 import { registerIpcHandlers } from './ipc'
 import { rehomeCards, setWindowGetter as setKanbanWindowGetter } from './kanban/store'
@@ -60,8 +61,10 @@ function createWindow(): void {
     win.show()
   })
 
-  win.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (isWebUrl(url)) {
+      void shell.openExternal(url).catch((err) => console.error('[main] failed to open link', err))
+    }
     return { action: 'deny' }
   })
 

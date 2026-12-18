@@ -69,6 +69,15 @@ function freshCommand(notice: string, launcher: string): string {
   )
 }
 
+const SAFE_ARG = /^[\w.:=/@-]+$/
+
+/** `codex [resume <threadId>] <args>` for PowerShell; args outside a safe set are dropped. */
+export function codexCommand(threadId: string | undefined, args: string[]): string {
+  const safe = args.filter((a) => SAFE_ARG.test(a))
+  const resume = threadId && SAFE_ARG.test(threadId) ? ['resume', threadId] : []
+  return ['codex', ...resume, ...safe].join(' ')
+}
+
 /**
  * Spawn `clauded` for a manually configured project (requires a
  * `basePath`). We host it in PowerShell, which resolves `clauded.cmd` by
@@ -112,21 +121,26 @@ export async function spawnPty(
 
   const ptyId = randomUUID()
   const shellMode = input.mode === 'shell'
+  const codexMode = input.mode === 'codex'
+  /** Runs a Claude CLI (registry, transcripts and query injection apply). */
+  const claudeMode = !shellMode && !codexMode
 
   const NOTICE =
     "Write-Host 'prompt-board: could not resume previous session - started fresh' -ForegroundColor DarkGray; "
 
   const resumeSessionId =
-    !shellMode && input.resumeSessionId && (await locateTranscript(input.resumeSessionId))
+    claudeMode && input.resumeSessionId && (await locateTranscript(input.resumeSessionId))
       ? input.resumeSessionId
       : undefined
-  const downgraded = !shellMode && Boolean(input.resumeSessionId) && !resumeSessionId
+  const downgraded = claudeMode && Boolean(input.resumeSessionId) && !resumeSessionId
   const notice = downgraded || input.freshFallback ? NOTICE : ''
   const account = input.account ?? 1
   const launcher = accountLauncher(account)
-  const command = resumeSessionId
-    ? `${launcher} --resume ${resumeSessionId}`
-    : freshCommand(notice, launcher)
+  const command = codexMode
+    ? codexCommand(input.resumeSessionId, input.codexArgs ?? [])
+    : resumeSessionId
+      ? `${launcher} --resume ${resumeSessionId}`
+      : freshCommand(notice, launcher)
   const env = { ...process.env, CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN: '1' } as Record<string, string>
   if (account === 1) delete env.CLAUDE_CONFIG_DIR
   const args = shellMode ? ['-NoLogo'] : ['-NoLogo', '-NoProfile', '-Command', command]
@@ -142,7 +156,7 @@ export async function spawnPty(
   buffers.set(ptyId, '')
 
   const spawnedAt = Date.now()
-  if (!shellMode) {
+  if (claudeMode) {
     if (resumeSessionId) {
       preclaimSession(resumeSessionId)
     }
@@ -160,7 +174,7 @@ export async function spawnPty(
   })
 
   let cancelInjection: (() => void) | undefined
-  let watchFallback = !shellMode && !resumeSessionId
+  let watchFallback = claudeMode && !resumeSessionId
 
   ptyProcess.onData((data) => {
     const next = (buffers.get(ptyId) ?? '') + data
@@ -204,7 +218,7 @@ export async function spawnPty(
     onExit?.()
   })
 
-  if (input.initialQuery && !shellMode) {
+  if (input.initialQuery && claudeMode) {
     cancelInjection = scheduleQueryInjection(ptyProcess, input.initialQuery, spawnedAt)
   }
 

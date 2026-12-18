@@ -33,3 +33,9 @@ export function listAccounts(): AccountInfo[] {
     available: a.id === 1 || existsSync(accountConfigDir(a.id))
   }))
 }
+
+/** The Codex CLI is set up here: it has a login in `~/.codex` (or `CODEX_HOME`). */
+export function codexAvailable(): boolean {
+  const home = process.env.CODEX_HOME || join(os.homedir(), '.codex')
+  return existsSync(join(home, 'auth.json'))
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatCountdown, formatResetDay, formatResetIn } from '../../../../shared/chat'
-import type { RateLimitWindow, RateLimitWindowId, RateLimits } from '../../../../shared/types'
+import type { RateLimitWindowId, RateLimits } from '../../../../shared/types'
 import { useStore } from '../../store'
 
 const LABELS: Record<RateLimitWindowId, string> = {
@@ -24,43 +24,30 @@ function useNow(): number {
   return now
 }
 
-/** One labelled reset per weekly window with a future reset — "7d" and "7d Fable" each get a line. */
-function weeklyResets(windows: RateLimitWindow[], now: number): { id: RateLimitWindowId; at: number }[] {
-  return windows.flatMap((w) =>
-    w.id !== 'five_hour' && w.resetsAt && w.resetsAt > now ? [{ id: w.id, at: w.resetsAt }] : []
-  )
-}
-
 function MeterGroup({
   limits,
   now,
+  showFiveHourReset = false,
   title,
   prefix = ''
 }: {
   limits: RateLimits
   now: number
+  showFiveHourReset?: boolean
   title?: string
   prefix?: string
 }): React.JSX.Element {
-  const resets = weeklyResets(limits.windows, now)
-  const firstWeekly = limits.windows.findIndex((w) => w.id !== 'five_hour')
   return (
     <>
       {title && <div className="rate-group">{title}</div>}
-      {limits.windows.map((w, i) => {
+      {limits.windows.map((w) => {
         const label = LABELS[w.id]
+        const weekly = w.id !== 'five_hour'
+        const reset = (weekly || showFiveHourReset) && w.resetsAt && w.resetsAt > now ? w.resetsAt : null
         const pct = Math.max(0, Math.min(100, w.pct))
         const tone = pct >= 90 ? ' crit' : pct >= 70 ? ' hot' : ''
         return (
           <div key={w.id} className="rate-item">
-            {i === firstWeekly &&
-              resets.map((r) => (
-                <div key={r.id} className="rate-reset">
-                  {`${LABELS[r.id]} resets`}{' '}
-                  <b>{formatResetDay(r.at)}</b>
-                  <span className="num">{` · in ${formatCountdown(r.at, now)}`}</span>
-                </div>
-              ))}
             <div className={`rate-row${tone}`} title={formatResetIn(w.resetsAt, now) || undefined}>
               <span className="rate-lbl">{label}</span>
               <div
@@ -75,6 +62,12 @@ function MeterGroup({
               </div>
               <span className="rate-pct num">{`${w.pct}%`}</span>
             </div>
+            {reset && (
+              <div className="rate-reset">
+                {weekly ? `${label} resets` : 'resets'} <b>{formatResetDay(reset)}</b>
+                {weekly && <span className="num">{` · in ${formatCountdown(reset, now)}`}</span>}
+              </div>
+            )}
           </div>
         )
       })}
@@ -86,13 +79,19 @@ export function RateMeters(): React.JSX.Element | null {
   const limits = useStore((s) => s.rateLimits)
   const now = useNow()
   const second = limits?.second
-  if (!limits || (!shows(limits) && !shows(second))) return null
+  const codex = limits?.codex
+  if (!limits || (!shows(limits) && !shows(second) && !shows(codex))) return null
+  // With more than one group, each one gets a title.
+  const titled = [shows(limits), shows(second), shows(codex)].filter(Boolean).length > 1
   return (
     <div className="rate-meters">
       {shows(limits) && (
-        <MeterGroup limits={limits} now={now} title={shows(second) ? 'Claude 1' : undefined} />
+        <MeterGroup limits={limits} now={now} title={titled ? 'Claude 1' : undefined} showFiveHourReset />
       )}
-      {shows(second) && <MeterGroup limits={second} now={now} title="Claude 2" prefix="Claude 2 " />}
+      {shows(second) && (
+        <MeterGroup limits={second} now={now} title="Claude 2" prefix="Claude 2 " showFiveHourReset />
+      )}
+      {shows(codex) && <MeterGroup limits={codex} now={now} title="Codex" prefix="Codex " />}
     </div>
   )
 }

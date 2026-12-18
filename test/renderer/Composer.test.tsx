@@ -72,31 +72,31 @@ describe('Composer', () => {
     expect(screen.getByRole('radio', { name: 'Off' }).getAttribute('aria-checked')).toBe('true')
     fireEvent.click(screen.getByRole('radio', { name: 'Tests' }))
     expect(chat.update).toHaveBeenCalledWith('chat-1', {
-      toggles: { codex: 'tests', fanOut: false, think: false }
+      toggles: { codex: 'tests', fanOut: false, think: false, persistent: false }
     })
   })
 
   it('the Fan-out switch reflects state and changes only Fan-out', () => {
-    const c = makeChat({ toggles: { codex: 'full', fanOut: false, think: false } })
+    const c = makeChat({ toggles: { codex: 'full', fanOut: false, think: false, persistent: false } })
     seed(c)
     render(<Composer chat={c} />)
     const sw = screen.getByRole('switch', { name: /fan-out/i })
     expect(sw.getAttribute('aria-checked')).toBe('false')
     fireEvent.click(sw)
     expect(chat.update).toHaveBeenCalledWith('chat-1', {
-      toggles: { codex: 'full', fanOut: true, think: false }
+      toggles: { codex: 'full', fanOut: true, think: false, persistent: false }
     })
   })
 
   it('the Think harder switch reflects state and changes only Think harder', () => {
-    const c = makeChat({ toggles: { codex: 'full', fanOut: false, think: true } })
+    const c = makeChat({ toggles: { codex: 'full', fanOut: false, think: true, persistent: false } })
     seed(c)
     render(<Composer chat={c} />)
     const sw = screen.getByRole('switch', { name: /think harder/i })
     expect(sw.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(sw)
     expect(chat.update).toHaveBeenCalledWith('chat-1', {
-      toggles: { codex: 'full', fanOut: false, think: false }
+      toggles: { codex: 'full', fanOut: false, think: false, persistent: false }
     })
   })
 
@@ -125,7 +125,7 @@ describe('Composer', () => {
   })
 
   it('Enter sends a started chat without a workspace', async () => {
-    const c = makeChat({ started: true, toggles: { codex: 'tests', fanOut: true, think: true } })
+    const c = makeChat({ started: true, toggles: { codex: 'tests', fanOut: true, think: true, persistent: false } })
     seed(c, { text: 'fix it' })
     render(<Composer chat={c} />)
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' })
@@ -134,7 +134,7 @@ describe('Composer', () => {
       chatId: 'chat-1',
       text: 'fix it',
       attachments: [],
-      toggles: { codex: 'tests', fanOut: true, think: true },
+      toggles: { codex: 'tests', fanOut: true, think: true, persistent: false },
       workspace: undefined
     })
   })
@@ -150,7 +150,7 @@ describe('Composer', () => {
       chatId: 'chat-1',
       text: 'go',
       attachments: [att],
-      toggles: { codex: 'off', fanOut: false, think: false },
+      toggles: { codex: 'off', fanOut: false, think: false, persistent: false },
       workspace: WORKSPACE
     })
   })

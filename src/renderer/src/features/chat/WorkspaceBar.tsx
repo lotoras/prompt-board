@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, FolderGit2, GitBranch, GitBranchPlus, Terminal, UserRound } from 'lucide-react'
-import { worktreeSlug } from '../../../../shared/chat'
+import { Bot, ChevronDown, FolderGit2, GitBranch, GitBranchPlus, Terminal, UserRound } from 'lucide-react'
+import { CODEX_MODEL, worktreeSlug } from '../../../../shared/chat'
 import { CLAUDE_ACCOUNTS, type ChatMeta } from '../../../../shared/types'
 import { api } from '../../lib/api'
 import { EMPTY_DRAFT, effectiveBranchName } from '../../store/chatsSlice'
@@ -9,14 +9,15 @@ import { AccountPopover, BasePopover } from './popovers/pickers'
 
 function TerminalButton({ chat }: { chat: ChatMeta }): React.JSX.Element | null {
   const openInTui = useStore((s) => s.openInTui)
-  if (chat.mode === 'external') return null
+  // A Codex draft has no thread yet, so a terminal could not continue it.
+  if (chat.mode === 'external' || (chat.agent === 'codex' && !chat.started)) return null
   return (
     <>
       <span className="grow" />
       <button
         type="button"
         className="ws-pick"
-        title="Continue this chat in the full-screen Claude terminal"
+        title={`Continue this chat in the full-screen ${chat.agent === 'codex' ? 'Codex' : 'Claude'} terminal`}
         onClick={() => void openInTui(chat.chatId).catch((e) => console.error(e))}
       >
         <Terminal className="i sm" strokeWidth={1.8} />
@@ -34,6 +35,7 @@ export function WorkspaceBar({ chat }: { chat: ChatMeta }): React.JSX.Element {
   const setWorkspace = useStore((s) => s.setWorkspace)
   const updateChat = useStore((s) => s.updateChat)
   const accounts = useStore((s) => s.accounts)
+  const codexAvailable = useStore((s) => s.codexAvailable)
   const [branches, setBranches] = useState<string[]>([])
   const [baseEl, setBaseEl] = useState<HTMLButtonElement | null>(null)
   const [accountEl, setAccountEl] = useState<HTMLButtonElement | null>(null)
@@ -54,7 +56,13 @@ export function WorkspaceBar({ chat }: { chat: ChatMeta }): React.JSX.Element {
   if (chat.started) {
     return (
       <div className="wsbar">
-        {chat.account === 2 && (
+        {chat.agent === 'codex' && (
+          <span className="ws-live">
+            <Bot className="i sm" strokeWidth={1.8} />
+            <span>Codex</span>
+          </span>
+        )}
+        {chat.agent !== 'codex' && chat.account === 2 && (
           <span className="ws-live">
             <UserRound className="i sm" strokeWidth={1.8} />
             <span>Claude 2</span>
@@ -105,7 +113,11 @@ export function WorkspaceBar({ chat }: { chat: ChatMeta }): React.JSX.Element {
     setWorkspace(chatId, { newBranch: !ws.newBranch, branchTouched: true })
   }
 
-  const accountLabel = CLAUDE_ACCOUNTS.find((a) => a.id === chat.account)?.label ?? 'Claude 1'
+  const codex = chat.agent === 'codex'
+  const accountLabel = codex
+    ? 'Codex'
+    : (CLAUDE_ACCOUNTS.find((a) => a.id === chat.account)?.label ?? 'Claude 1')
+  const AccountIcon = codex ? Bot : UserRound
 
   return (
     <div className="wsbar">
@@ -113,11 +125,11 @@ export function WorkspaceBar({ chat }: { chat: ChatMeta }): React.JSX.Element {
         ref={setAccountEl}
         type="button"
         className="ws-pick"
-        aria-label={`Claude account: ${accountLabel}`}
-        title="Claude account for this chat"
+        aria-label={codex ? 'Agent: Codex' : `Claude account: ${accountLabel}`}
+        title="Start this chat with Claude 1, Claude 2 or Codex"
         onClick={() => setPopover(popover === 'account' ? null : 'account')}
       >
-        <UserRound className="i sm" strokeWidth={1.8} />
+        <AccountIcon className="i sm" strokeWidth={1.8} />
         <span>{accountLabel}</span>
         <ChevronDown className="i sm" strokeWidth={1.8} />
       </button>
@@ -171,9 +183,18 @@ export function WorkspaceBar({ chat }: { chat: ChatMeta }): React.JSX.Element {
           anchor={accountEl}
           accounts={accounts}
           current={chat.account}
+          agent={chat.agent}
+          codexAvailable={codexAvailable}
           onClose={() => setPopover(null)}
-          onPick={(account) => {
-            updateChat(chatId, { account })
+          onPick={(choice) => {
+            if (choice.agent === 'codex') {
+              // Main also sets the model; this shows it at once.
+              if (!codex) updateChat(chatId, { agent: 'codex', model: CODEX_MODEL })
+            } else if (codex) {
+              updateChat(chatId, { agent: 'claude', account: choice.account })
+            } else {
+              updateChat(chatId, { account: choice.account })
+            }
             setPopover(null)
           }}
         />

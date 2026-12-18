@@ -32,6 +32,7 @@ function seed(c: ChatMeta, accounts: AccountInfo[] = BOTH): void {
     chats: [c],
     items: {},
     accounts,
+    codexAvailable: true,
     activeByProject: {},
     drafts: {
       [c.chatId]: {

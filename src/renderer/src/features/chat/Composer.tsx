@@ -9,6 +9,7 @@ import {
   FlaskConical,
   Hand,
   Image as ImageIcon,
+  Infinity as InfinityIcon,
   ListChecks,
   Network,
   Paperclip,
@@ -19,6 +20,7 @@ import {
 import {
   PERMISSION_MODES,
   contextWindowFor,
+  effortsFor,
   modelLabel,
   nextPermissionMode,
   permissionModeLabel
@@ -141,6 +143,8 @@ export function Composer({ chat }: { chat: ChatMeta }): React.JSX.Element {
   const [sweep, setSweep] = useState(false)
 
   const external = chat.mode === 'external'
+  const codex = chat.agent === 'codex'
+  const efforts = effortsFor(chat.agent)
   const busy = chat.status === 'busy'
   const empty = !draft.text.trim() && draft.attachments.length === 0
   const slashToken = slashTokenAt(draft.text, cursor ?? draft.text.length)
@@ -216,7 +220,9 @@ export function Composer({ chat }: { chat: ChatMeta }): React.JSX.Element {
     textRef.current?.focus()
   }
 
-  const cycleMode = (): void => updateChat(chatId, { permissionMode: nextPermissionMode(chat.permissionMode) })
+  const cycleMode = (): void => {
+    if (!codex) updateChat(chatId, { permissionMode: nextPermissionMode(chat.permissionMode) })
+  }
   const ModeIcon = MODE_ICONS[chat.permissionMode] ?? ShieldOff
 
   const window_ = chat.contextWindow ?? contextWindowFor(chat.model)
@@ -227,7 +233,7 @@ export function Composer({ chat }: { chat: ChatMeta }): React.JSX.Element {
 
   return (
     <div
-      className={`composer${chat.toggles.fanOut ? ' ultra' : ''}${sweep ? ' sweep' : ''}${dragging ? ' drag' : ''}`}
+      className={`composer${chat.toggles.fanOut && !codex ? ' ultra' : ''}${sweep ? ' sweep' : ''}${dragging ? ' drag' : ''}`}
       onDragEnter={(e) => {
         if (!hasFiles(e)) return
         e.preventDefault()
@@ -257,7 +263,13 @@ export function Composer({ chat }: { chat: ChatMeta }): React.JSX.Element {
         rows={1}
         value={draft.text}
         placeholder={
-          busy ? 'Queue a follow-up for when Claude finishes' : 'Ask Claude to build, fix or explain something'
+          codex
+            ? busy
+              ? 'Add to what Codex is doing now'
+              : 'Ask Codex to build, fix or explain something'
+            : busy
+              ? 'Queue a follow-up for when Claude finishes'
+              : 'Ask Claude to build, fix or explain something'
         }
         onChange={(e) => {
           const value = e.target.value
@@ -340,29 +352,38 @@ export function Composer({ chat }: { chat: ChatMeta }): React.JSX.Element {
           <Paperclip className="i" strokeWidth={1.8} />
         </button>
         <span className="sep" />
-        <button
-          ref={setModeEl}
-          type="button"
-          className={`ctl${chat.permissionMode === 'plan' ? ' mode-plan' : ''}`}
-          title="Permission mode (Shift+Tab)"
-          aria-label="Permission mode"
-          onClick={() => setPopover(popover === 'mode' ? null : 'mode')}
-        >
-          <ModeIcon className="i sm" strokeWidth={1.8} />
-          <span>{permissionModeLabel(chat.permissionMode)}</span>
-          <ChevronDown className="i sm" strokeWidth={1.8} />
-        </button>
-        <button
-          ref={setModelEl}
-          type="button"
-          className="ctl"
-          title="Model (Ctrl+Shift+M)"
-          onClick={() => setPopover(popover === 'model' ? null : 'model')}
-        >
-          <span className="mdot" style={{ background: modelColor(chat.model) }} />
-          {modelLabel(chat.model)}
-          <ChevronDown className="i sm" strokeWidth={1.8} />
-        </button>
+        {!codex && (
+          <button
+            ref={setModeEl}
+            type="button"
+            className={`ctl${chat.permissionMode === 'plan' ? ' mode-plan' : ''}`}
+            title="Permission mode (Shift+Tab)"
+            aria-label="Permission mode"
+            onClick={() => setPopover(popover === 'mode' ? null : 'mode')}
+          >
+            <ModeIcon className="i sm" strokeWidth={1.8} />
+            <span>{permissionModeLabel(chat.permissionMode)}</span>
+            <ChevronDown className="i sm" strokeWidth={1.8} />
+          </button>
+        )}
+        {codex ? (
+          <span className="ctl static" title="Codex chats use GPT-6.3-Astra">
+            <span className="mdot" style={{ background: 'var(--m-codex)' }} />
+            {modelLabel(chat.model)}
+          </span>
+        ) : (
+          <button
+            ref={setModelEl}
+            type="button"
+            className="ctl"
+            title="Model (Ctrl+Shift+M)"
+            onClick={() => setPopover(popover === 'model' ? null : 'model')}
+          >
+            <span className="mdot" style={{ background: modelColor(chat.model) }} />
+            {modelLabel(chat.model)}
+            <ChevronDown className="i sm" strokeWidth={1.8} />
+          </button>
+        )}
         <button
           ref={setEffortEl}
           type="button"
@@ -371,64 +392,87 @@ export function Composer({ chat }: { chat: ChatMeta }): React.JSX.Element {
           aria-label={`Effort: ${chat.effort}`}
           onClick={() => setPopover(popover === 'effort' ? null : 'effort')}
         >
-          <EffortTicks effort={chat.effort} />
+          <EffortTicks effort={chat.effort} levels={efforts} />
           <ChevronDown className="i sm" strokeWidth={1.8} />
         </button>
         <span className="sep" />
-        <span className="seg-wrap" title="Codex: Off, Tests (Codex writes the failing tests first) or Full (tests plus a Codex review)">
-          <FlaskConical className="i sm" strokeWidth={1.8} />
-          <span className="seg-lbl">Codex</span>
-          <span
-            className={`seg${chat.toggles.codex !== 'off' ? ' lit' : ''}`}
-            role="radiogroup"
-            aria-label="Codex"
-          >
-            {CODEX_LEVELS.map((lv) => (
-              <button
-                key={lv.id}
-                type="button"
-                role="radio"
-                aria-checked={chat.toggles.codex === lv.id}
-                className={chat.toggles.codex === lv.id ? 'on' : ''}
-                title={lv.hint}
-                onClick={() => updateChat(chatId, { toggles: { ...chat.toggles, codex: lv.id } })}
-              >
-                {lv.label}
-              </button>
-            ))}
+        {codex ? (
+          <span className="seg lit tgl" role="group" aria-label="Modes">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={chat.toggles.persistent}
+              aria-label="Persistent"
+              className={`tgl-text${chat.toggles.persistent ? ' on' : ''}`}
+              title="Persistent: Codex keeps working on long-running tasks (persistent effort). Off: the effort you picked."
+              onClick={() =>
+                updateChat(chatId, {
+                  toggles: { ...chat.toggles, persistent: !chat.toggles.persistent }
+                })
+              }
+            >
+              <InfinityIcon className="i sm" strokeWidth={1.8} />
+              <span>Persistent</span>
+            </button>
           </span>
-        </span>
-        {/* Two independent switches as compact icon chips, so the control row stays on one line. */}
-        <span className="seg lit tgl" role="group" aria-label="Modes">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={chat.toggles.fanOut}
-            aria-label="Fan-out"
-            className={chat.toggles.fanOut ? 'on' : ''}
-            title="Fan-out: split independent parts of the work across subagents (ultracode)"
-            onClick={() => {
-              const fanOut = !chat.toggles.fanOut
-              if (fanOut) setSweep(true)
-              updateChat(chatId, { toggles: { ...chat.toggles, fanOut } })
-            }}
-          >
-            <Network className="i sm" strokeWidth={1.8} />
-          </button>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={chat.toggles.think}
-            aria-label="Think harder"
-            className={chat.toggles.think ? 'on' : ''}
-            title="Think harder: ask for deeper reasoning on each message (ultrathink)"
-            onClick={() =>
-              updateChat(chatId, { toggles: { ...chat.toggles, think: !chat.toggles.think } })
-            }
-          >
-            <Brain className="i sm" strokeWidth={1.8} />
-          </button>
-        </span>
+        ) : (
+          <>
+            <span className="seg-wrap" title="Codex: Off, Tests (Codex writes the failing tests first) or Full (tests plus a Codex review)">
+              <FlaskConical className="i sm" strokeWidth={1.8} />
+              <span className="seg-lbl">Codex</span>
+              <span
+                className={`seg${chat.toggles.codex !== 'off' ? ' lit' : ''}`}
+                role="radiogroup"
+                aria-label="Codex"
+              >
+                {CODEX_LEVELS.map((lv) => (
+                  <button
+                    key={lv.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={chat.toggles.codex === lv.id}
+                    className={chat.toggles.codex === lv.id ? 'on' : ''}
+                    title={lv.hint}
+                    onClick={() => updateChat(chatId, { toggles: { ...chat.toggles, codex: lv.id } })}
+                  >
+                    {lv.label}
+                  </button>
+                ))}
+              </span>
+            </span>
+            {/* Two independent switches as compact icon chips, so the control row stays on one line. */}
+            <span className="seg lit tgl" role="group" aria-label="Modes">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={chat.toggles.fanOut}
+                aria-label="Fan-out"
+                className={chat.toggles.fanOut ? 'on' : ''}
+                title="Fan-out: split independent parts of the work across subagents (ultracode)"
+                onClick={() => {
+                  const fanOut = !chat.toggles.fanOut
+                  if (fanOut) setSweep(true)
+                  updateChat(chatId, { toggles: { ...chat.toggles, fanOut } })
+                }}
+              >
+                <Network className="i sm" strokeWidth={1.8} />
+              </button>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={chat.toggles.think}
+                aria-label="Think harder"
+                className={chat.toggles.think ? 'on' : ''}
+                title="Think harder: ask for deeper reasoning on each message (ultrathink)"
+                onClick={() =>
+                  updateChat(chatId, { toggles: { ...chat.toggles, think: !chat.toggles.think } })
+                }
+              >
+                <Brain className="i sm" strokeWidth={1.8} />
+              </button>
+            </span>
+          </>
+        )}
         <span className="grow" />
         <span
           className="ctx"
@@ -471,7 +515,7 @@ export function Composer({ chat }: { chat: ChatMeta }): React.JSX.Element {
           </button>
         )}
       </div>
-      {popover === 'mode' && (
+      {popover === 'mode' && !codex && (
         <Popover anchor={modeEl} onClose={() => setPopover(null)}>
           {PERMISSION_MODES.map((m) => {
             const Icon = MODE_ICONS[m.id]
@@ -501,7 +545,7 @@ export function Composer({ chat }: { chat: ChatMeta }): React.JSX.Element {
           <div className="pop-foot">Shift+Tab cycles the mode.</div>
         </Popover>
       )}
-      {popover === 'model' && (
+      {popover === 'model' && !codex && (
         <ModelPopover
           anchor={modelEl}
           started={started}
@@ -519,6 +563,7 @@ export function Composer({ chat }: { chat: ChatMeta }): React.JSX.Element {
           anchor={effortEl}
           started={started}
           current={chat.effort}
+          levels={efforts}
           onClose={() => setPopover(null)}
           onPick={(effort) => {
             updateChat(chatId, { effort })

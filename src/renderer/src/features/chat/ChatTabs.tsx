@@ -286,7 +286,13 @@ export function ChatTabs({ projectKey }: { projectKey: string }): React.JSX.Elem
   return (
     <nav className="tabs" aria-label="Chats">
       <MenuButton />
-      <div className="tabs-scroll">
+      <div
+        className="tabs-scroll"
+        onWheel={(e) => {
+          if (e.ctrlKey || e.shiftKey || e.deltaX !== 0) return
+          e.currentTarget.scrollLeft += e.deltaY
+        }}
+      >
         <button
           type="button"
           className={`tab board${active === BOARD_TAB ? ' on' : ''}`}
@@ -329,10 +335,16 @@ export function ChatTabs({ projectKey }: { projectKey: string }): React.JSX.Elem
                 <span className={`dot ${tone}`} />
               </button>
               <span className="tab-title">{chat.title}</span>
-              {chat.account === 2 && (
-                <span className="acct num" title="Claude 2">
-                  2
+              {chat.agent === 'codex' ? (
+                <span className="acct" title="Codex">
+                  Cx
                 </span>
+              ) : (
+                chat.account === 2 && (
+                  <span className="acct num" title="Claude 2">
+                    2
+                  </span>
+                )
               )}
               {chat.mode === 'external' && (
                 <span className="ext" title="Running in another terminal">

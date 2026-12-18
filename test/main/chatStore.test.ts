@@ -111,7 +111,7 @@ describe('chat/store persistence', () => {
           cwd: 'C:\\work\\p1',
           model: 'sonnet',
           effort: 'low',
-          toggles: { codex: 'tests', fanOut: true, think: true },
+          toggles: { codex: 'tests', fanOut: true, think: true, persistent: false },
           permissionMode: 'acceptEdits',
           started: false,
           createdAt: 1,
@@ -185,9 +185,9 @@ describe('chat/store persistence', () => {
     const { loadChatsState } = await load()
     const { chats } = await loadChatsState()
     expect(chats.map((c) => [c.chatId, c.toggles])).toEqual([
-      ['old-on', { codex: 'tests', fanOut: true, think: true }],
-      ['old-off', { codex: 'off', fanOut: false, think: false }],
-      ['none', { codex: 'off', fanOut: false, think: false }]
+      ['old-on', { codex: 'tests', fanOut: true, think: true, persistent: false }],
+      ['old-off', { codex: 'off', fanOut: false, think: false, persistent: false }],
+      ['none', { codex: 'off', fanOut: false, think: false, persistent: false }]
     ])
   })
 

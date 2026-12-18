@@ -3,6 +3,7 @@
  * Spec: .claude/plans/t3-contracts.md (§ shared/chat.ts).
  */
 import type {
+  ChatAgent,
   ChatAttachment,
   ChatToggles,
   EffortLevel,
@@ -13,6 +14,28 @@ import type {
 } from './types'
 
 export const EFFORT_LEVELS: EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max']
+
+/** The one model Codex chats use. */
+export const CODEX_MODEL = 'gpt-6.3-astra'
+export const CODEX_MODEL_LABEL = 'GPT-6.3-Astra'
+export const CODEX_EFFORTS: EffortLevel[] = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']
+export const CODEX_DEFAULT_EFFORT: EffortLevel = 'high'
+/** Codex effort that keeps working on long-running tasks (the Persistent switch). */
+export const CODEX_PERSISTENT_EFFORT = 'persistent'
+
+export function effortsFor(agent: ChatAgent): EffortLevel[] {
+  return agent === 'codex' ? CODEX_EFFORTS : EFFORT_LEVELS
+}
+
+/** An effort the agent supports: `ultra` is Codex only, so Claude gets `max`. */
+export function clampEffort(effort: EffortLevel, agent: ChatAgent): EffortLevel {
+  return agent === 'claude' && effort === 'ultra' ? 'max' : effort
+}
+
+/** The effort a Codex turn runs with. */
+export function codexTurnEffort(effort: EffortLevel, persistent: boolean): string {
+  return persistent ? CODEX_PERSISTENT_EFFORT : effort
+}
 
 export const MODEL_OPTIONS: ModelOption[] = [
   { id: 'opus', name: 'Opus 5.5', description: 'Default for everyday coding and complex work' },
@@ -55,7 +78,12 @@ export function parseEventLine(line: string): { text: string; chatId?: string } 
 /** In-app link to a chat tab, as a markdown href: `[title](#chat=<chatId>)`. */
 export const CHAT_LINK_PREFIX = '#chat='
 
-export const DEFAULT_TOGGLES: ChatToggles = { codex: 'off', fanOut: false, think: false }
+export const DEFAULT_TOGGLES: ChatToggles = {
+  codex: 'off',
+  fanOut: false,
+  think: false,
+  persistent: false
+}
 
 /**
  * Normalise stored toggles (chats.json, localStorage). An old `ultra: true` — one switch that
@@ -68,7 +96,8 @@ export function toChatToggles(value: unknown): ChatToggles {
   return {
     codex: v.codex === 'tests' || v.codex === 'full' ? v.codex : 'off',
     fanOut: typeof v.fanOut === 'boolean' ? v.fanOut : ultra,
-    think: typeof v.think === 'boolean' ? v.think : ultra
+    think: typeof v.think === 'boolean' ? v.think : ultra,
+    persistent: v.persistent === true
   }
 }
 
@@ -262,6 +291,7 @@ export function contextWindowFor(model: string | undefined): number {
  */
 export function modelLabel(model: string | undefined): string {
   if (!model) return ''
+  if (model === CODEX_MODEL) return CODEX_MODEL_LABEL
   const option = MODEL_OPTIONS.find((o) => o.id === model)
   if (option) return option.name
   const id = MODEL_ID.exec(model.toLowerCase())

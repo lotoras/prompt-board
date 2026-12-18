@@ -44,6 +44,23 @@ afterEach(() => {
 })
 
 describe('ChatTabs', () => {
+  it('scrolls overflowing tabs both ways with a vertical wheel without selecting a chat', () => {
+    seed([makeChat({ chatId: 'c1', title: 'First' })], 'board')
+    render(<ChatTabs projectKey="proj-1" />)
+    const title = screen.getByText('First')
+    const strip = title.closest<HTMLElement>('.tabs-scroll')!
+    Object.defineProperties(strip, { clientWidth: { value: 200 }, scrollWidth: { value: 320 } })
+
+    fireEvent.wheel(title, { deltaY: 120 })
+    expect(strip.scrollLeft).toBe(120)
+    fireEvent.wheel(title, { deltaY: -120 })
+    expect(strip.scrollLeft).toBe(0)
+    fireEvent.wheel(title, { deltaX: 80, deltaY: 5 })
+    fireEvent.wheel(title, { ctrlKey: true, deltaY: 120 })
+    expect(strip.scrollLeft).toBe(0)
+    expect(chat.setActive).not.toHaveBeenCalled()
+  })
+
   it('renders the pinned Board tab and one tab per chat of the project', () => {
     seed([
       makeChat({ chatId: 'c1', title: 'First' }),

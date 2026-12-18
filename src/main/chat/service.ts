@@ -6,9 +6,13 @@ import os from 'os'
 import { basename, join } from 'path'
 import { pathToFileURL } from 'url'
 import {
+  CODEX_DEFAULT_EFFORT,
+  CODEX_MODEL,
   DEFAULT_PERMISSION_MODE,
   DEFAULT_TOGGLES,
   EFFORT_LEVELS,
+  clampEffort,
+  codexTurnEffort,
   staleAnswerText,
   stalePlanText,
   suggestBranchName
@@ -18,6 +22,7 @@ import {
   IPC_CHANNELS,
   MASTER_PROJECT_KEY,
   type ClaudeAccountId,
+  type ChatAgent,
   type ChatCreateInput,
   type ChatCreateResult,
   type ChatItem,
@@ -40,7 +45,11 @@ import {
   type SessionsSnapshot,
   type SlashCommandInfo
 } from '../../shared/types'
-import { accountOfPath, listAccounts } from '../accounts'
+import { accountOfPath, codexAvailable, listAccounts } from '../accounts'
+import { startCodexAppServer } from '../codex/appServer'
+import { codexRateLimits } from '../codex/rateLimits'
+import { createCodexRunner, isCodexThreadId, type CodexRunner } from '../codex/runner'
+import { getAcks } from '../sessions/acks'
 import { getBoards, mutateKanban } from '../kanban/store'
 import { gitInfo, prepareWorkspace } from '../git/git'
 import { assertProjectDirectory, listProjects, localProjectPath } from '../projects/store'
@@ -130,6 +139,10 @@ interface Ctx {
   rate: ReturnType<typeof createRateLimitTracker>
   rateSecond: ReturnType<typeof createRateLimitTracker>
   rateTimers: ReturnType<typeof setTimeout>[]
+  codex: CodexRunner
+  codexRate: RateLimits | null
+  /** sessionId -> acknowledged statusUpdatedAt (the acks store's cache; Codex chats read it). */
+  acks: Record<string, number>
   commandsCache: Map<string, { at: number; list: SlashCommandInfo[] }>
   /** The chat on screen in the renderer (null = a board or nothing). */
   viewing: string | null
@@ -233,6 +246,7 @@ function ownMeta(
   index: Map<string, { session: SessionInfo; projectKey: string }>
 ): ChatMeta {
   const c = need()
+  const agent: ChatAgent = chat.agent ?? 'claude'
   const live = c.live.get(chat.chatId)
   const session = index.get(chat.sessionId)?.session
   const o = c.overlay.get(chat.sessionId)
@@ -252,7 +266,12 @@ function ownMeta(
     status = o.status
     waitingFor = o.waitingFor
     statusUpdatedAt = o.statusUpdatedAt
-    acknowledged = session?.statusUpdatedAt === o.statusUpdatedAt ? session.acknowledged : false
+    acknowledged =
+      agent === 'codex'
+        ? c.acks[chat.sessionId] === o.statusUpdatedAt
+        : session?.statusUpdatedAt === o.statusUpdatedAt
+          ? session.acknowledged
+          : false
   } else if (session) {
     status = session.status
     waitingFor = session.waitingFor
@@ -270,6 +289,7 @@ function ownMeta(
     ...(chat.branch || !parserMeta?.gitBranch ? {} : { branch: parserMeta.gitBranch }),
     title,
     account: chat.account ?? 1,
+    agent,
     status,
     ...(waitingFor !== undefined ? { waitingFor } : {}),
     ...(acknowledged !== undefined ? { acknowledged } : {}),
@@ -297,6 +317,7 @@ function externalMeta(session: SessionInfo, projectKey: string): ChatMeta {
     toggles: DEFAULT_TOGGLES,
     permissionMode: DEFAULT_PERMISSION_MODE,
     account: session.account ?? 1,
+    agent: 'claude',
     contextTokens: parserMeta?.contextTokens,
     totalTokens: session.totalTokens ?? parserMeta?.totalTokens,
     status: session.status,
@@ -489,6 +510,9 @@ export function initChatService(getWindow: () => BrowserWindow | null): void {
     rate: createRateLimitTracker(Date.now),
     rateSecond: createRateLimitTracker(Date.now),
     rateTimers: [],
+    codex: undefined as unknown as CodexRunner,
+    codexRate: null,
+    acks: {},
     commandsCache: new Map(),
     viewing: null,
     masterUserTurn: false,
@@ -560,10 +584,33 @@ export function initChatService(getWindow: () => BrowserWindow | null): void {
     }
   })
 
+  c.codex = createCodexRunner({
+    client: startCodexAppServer,
+    sendReply: sendStale,
+    emitItems: sendItems,
+    emitStatus: (chatId, status) => codexStatus(chatId, status),
+    emitMeta(chatId, patch) {
+      const live = c.live.get(chatId) ?? { mode: 'sdk' as ChatMode }
+      if (patch.contextTokens !== undefined) live.contextTokens = patch.contextTokens
+      if (patch.contextWindow !== undefined) live.contextWindow = patch.contextWindow
+      c.live.set(chatId, live)
+      scheduleBroadcast()
+    },
+    onThreadStarted(chatId, threadId) {
+      const chat = findOwn(chatId)
+      if (!chat) return
+      chat.sessionId = threadId
+      void persist()
+      scheduleBroadcast()
+    },
+    onRateLimits: (params) => applyCodexRate(params)
+  })
+
   setStatusOverlayProvider(() => overlay)
   c.unsubscribe = onSnapshot(onNewSnapshot)
 
   c.ready = (async () => {
+    c.acks = await getAcks().catch(() => ({}))
     c.state = await loadChatsState()
     await ensureMasterChat(c)
     c.snapshot = (await buildCurrentSnapshot().catch(() => null)) ?? c.snapshot
@@ -584,13 +631,55 @@ export function initChatService(getWindow: () => BrowserWindow | null): void {
   for (const t of c.rateTimers) t.unref?.()
 }
 
+// ---------------------------------------------------------------------------
+// Codex (one `codex app-server` per Codex chat, see ../codex/runner.ts)
+// ---------------------------------------------------------------------------
+
+function isCodex(chat: { agent?: ChatAgent } | undefined): boolean {
+  return chat?.agent === 'codex'
+}
+
+/** Codex threads are not in the Claude registry: the overlay alone carries their status. */
+function codexStatus(chatId: string, status: ChatMeta['status']): void {
+  const c = need()
+  const chat = findOwn(chatId)
+  if (!chat) return
+  const before = c.overlay.get(chat.sessionId)?.status ?? 'idle'
+  if (before === status) return
+  // A finished turn stays as an `idle` entry, so the tab shows "Needs you" until it is seen.
+  c.overlay.set(chat.sessionId, { status, statusUpdatedAt: Date.now() })
+  if (status === 'idle') {
+    chat.updatedAt = Date.now()
+    void persist()
+    void probeCodexRate()
+  }
+  scheduleBroadcast()
+  reportToMaster(chat, before, status)
+}
+
 function trackerOf(c: Ctx, account: ClaudeAccountId): Ctx['rate'] {
   return account === 2 ? c.rateSecond : c.rate
 }
 
 function rateView(c: Ctx): RateLimits {
   const second = c.rateSecond.get()
-  return second.available ? { ...c.rate.get(), second } : c.rate.get()
+  const view = second.available ? { ...c.rate.get(), second } : c.rate.get()
+  return c.codexRate?.available ? { ...view, codex: c.codexRate } : view
+}
+
+function applyCodexRate(resp: unknown): void {
+  const c = ctx
+  if (!c || resp === null) return
+  const next = codexRateLimits(resp, Date.now())
+  const prev = c.codexRate
+  c.codexRate = next
+  if (JSON.stringify(prev?.windows) !== JSON.stringify(next.windows) || !prev) broadcastRate()
+}
+
+async function probeCodexRate(): Promise<void> {
+  const c = ctx
+  if (!c || !codexAvailable()) return
+  applyCodexRate(await c.codex.readRateLimits())
 }
 
 function broadcastRate(): void {
@@ -601,7 +690,7 @@ function broadcastRate(): void {
 
 async function refreshRate(chatId: string): Promise<void> {
   const c = ctx
-  if (!c) return
+  if (!c || isCodex(findOwn(chatId))) return
   const resp = await c.runner.usage(chatId)
   const account = findOwn(chatId)?.account ?? 1
   if (resp !== null && trackerOf(c, account).applyUsage(resp)) broadcastRate()
@@ -618,6 +707,7 @@ async function probeRate(): Promise<void> {
     const resp = await c.runner.probeUsage(cwd, id)
     if (ctx === c && resp !== null && trackerOf(c, id).applyUsage(resp)) broadcastRate()
   }
+  await probeCodexRate()
 }
 
 async function getRateLimits(): Promise<RateLimits> {
@@ -665,7 +755,16 @@ async function create(input: ChatCreateInput): Promise<ChatCreateResult> {
   let cwd = project ? localProjectPath(project) : ''
   let resumed: TranscriptMeta | undefined
   let account: ClaudeAccountId = input.account ?? 1
-  if (input.resumeSessionId) {
+  // A card link to a Codex thread (UUIDv7) reopens it as a Codex chat.
+  const agent: ChatAgent =
+    input.agent ??
+    (input.resumeSessionId && isCodexThreadId(input.resumeSessionId) ? 'codex' : 'claude')
+  if (input.resumeSessionId && agent === 'codex') {
+    const linked = (await getBoards()).cards.find(
+      (card) => card.link?.sessionId === input.resumeSessionId
+    )?.link?.cwd
+    cwd = linked ?? cwd
+  } else if (input.resumeSessionId) {
     resumed = await transcriptMetaOf(input.resumeSessionId)
     const liveSession = sessionIndex().get(input.resumeSessionId)?.session
     const live = liveSession?.cwd
@@ -693,11 +792,12 @@ async function create(input: ChatCreateInput): Promise<ChatCreateResult> {
     cwd,
     ...(resumed?.gitBranch ? { branch: resumed.gitBranch } : {}),
     ...(worktreeSlugOfCwd ? { worktreePath: `.claude/worktrees/${worktreeSlugOfCwd}` } : {}),
-    model: resumed?.model ?? defaults.model,
-    effort: resumed?.effort ?? defaults.effort,
+    model: agent === 'codex' ? CODEX_MODEL : (resumed?.model ?? defaults.model),
+    effort: agent === 'codex' ? CODEX_DEFAULT_EFFORT : (resumed?.effort ?? defaults.effort),
     toggles: DEFAULT_TOGGLES,
     permissionMode: defaults.permissionMode,
     ...(account === 2 ? { account } : {}),
+    ...(agent === 'codex' ? { agent } : {}),
     started: Boolean(input.resumeSessionId),
     ...(input.cardId ? { cardId: input.cardId } : {}),
     createdAt: now,
@@ -731,9 +831,24 @@ async function update(chatId: string, patch: ChatPatch): Promise<ChatMeta> {
   if (patch.title !== undefined) chat.title = patch.title
   if (patch.permissionMode !== undefined) chat.permissionMode = patch.permissionMode
   if (patch.account !== undefined && !chat.started) chat.account = patch.account
+  if (patch.agent !== undefined && !chat.started && patch.agent !== (chat.agent ?? 'claude')) {
+    if (patch.agent === 'codex') {
+      chat.agent = 'codex'
+      chat.model = CODEX_MODEL
+    } else {
+      delete chat.agent
+      chat.model = (await loadClaudeDefaults(chat.account ?? 1)).model
+    }
+  }
+  chat.effort = clampEffort(chat.effort, chat.agent ?? 'claude')
+  // Codex chats have one model and no Claude permission modes.
+  if (isCodex(chat)) {
+    chat.model = CODEX_MODEL
+    chat.permissionMode = before.permissionMode
+  }
   chat.updatedAt = Date.now()
 
-  if (c.runner.isRunning(chatId)) {
+  if (!isCodex(chat) && c.runner.isRunning(chatId)) {
     if (chat.model !== before.model) await c.runner.setModel(chatId, chat.model)
     if (chat.permissionMode !== before.permissionMode) {
       await c.runner.setPermissionMode(chatId, chat.permissionMode)
@@ -788,11 +903,30 @@ async function send(input: ChatSendInput, opts?: { event?: boolean }): Promise<v
     if (!opts?.event) chat.toggles = input.toggles
     chat.updatedAt = Date.now()
 
-    await c.runner.send(
-      { ...(metaFor(chat.chatId) as ChatMeta), started: wasStarted },
-      { text: input.text, attachments: input.attachments, toggles: input.toggles },
-      { interrupt: input.interrupt }
-    )
+    if (isCodex(chat)) {
+      try {
+        await c.codex.send(
+          { ...(metaFor(chat.chatId) as ChatMeta), started: wasStarted },
+          { text: input.text, attachments: input.attachments },
+          { interrupt: input.interrupt }
+        )
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        sendItems({
+          chatId: chat.chatId,
+          upsert: [
+            { kind: 'system', id: `err-${randomUUID()}`, tone: 'error', text: `Codex: ${message}` }
+          ]
+        })
+        throw err
+      }
+    } else {
+      await c.runner.send(
+        { ...(metaFor(chat.chatId) as ChatMeta), started: wasStarted },
+        { text: input.text, attachments: input.attachments, toggles: input.toggles },
+        { interrupt: input.interrupt }
+      )
+    }
     chat.started = true
     changed()
 
@@ -813,7 +947,9 @@ async function send(input: ChatSendInput, opts?: { event?: boolean }): Promise<v
 }
 
 async function interrupt(chatId: string): Promise<void> {
-  await need().runner.interrupt(chatId)
+  const c = need()
+  if (isCodex(findOwn(chatId))) await c.codex.interrupt(chatId)
+  else await c.runner.interrupt(chatId)
 }
 
 function cancelQueued(chatId: string, messageId: string): Promise<boolean> {
@@ -825,6 +961,10 @@ async function answer(
   toolUseId: string,
   answers: Record<string, string> | null
 ): Promise<void> {
+  if (isCodex(findOwn(chatId))) {
+    await need().codex.answerQuestion(chatId, toolUseId, answers)
+    return
+  }
   if (need().runner.answerQuestion(chatId, toolUseId, answers)) return
   // The live question is gone (the app was relaunched, the chat's Claude closed after idling, or
   // the CLI cancelled the dialog). Settle the card and send the answer as a normal message.
@@ -883,6 +1023,7 @@ async function restart(chatId: string, mode: ChatRestartMode): Promise<ChatMeta>
   if (!chat) throw new Error(`Unknown chat: ${chatId}`)
   c.released.set(chat.sessionId, Date.now())
   c.runner.close(chatId)
+  c.codex.close(chatId)
   c.overlay.delete(chat.sessionId)
   if (mode === 'fresh') {
     chat.sessionId = randomUUID()
@@ -929,6 +1070,7 @@ async function rewind(input: ChatRewindInput): Promise<void> {
   const c = await ready()
   const chat = findOwn(input.chatId)
   if (!chat) throw new Error('This session is read-only here')
+  if (isCodex(chat)) throw new Error('Editing a sent message is not available in Codex chats')
   assertNotElsewhere(input.chatId)
   c.released.set(chat.sessionId, Date.now())
   await ensureHistory(input.chatId)
@@ -992,7 +1134,7 @@ async function listCommands(chatId: string): Promise<SlashCommandInfo[]> {
   const c = await ready()
   const identity = chatIdentity(chatId)
   const cwd = identity?.cwd
-  if (!identity || !cwd) return []
+  if (!identity || !cwd || isCodex(findOwn(chatId))) return []
   const key = `${identity.account}:${cwd}`
   const hit = c.commandsCache.get(key)
   if (hit && Date.now() - hit.at < COMMANDS_TTL_MS) return hit.list
@@ -1008,6 +1150,7 @@ async function close(chatId: string): Promise<void> {
   // The master chat is pinned: it cannot be closed.
   if (!chat || isMasterChat(chat)) return
   c.runner.close(chatId)
+  c.codex.close(chatId)
   const ptyId = c.live.get(chatId)?.ptyId
   if (ptyId) killPty(ptyId)
   c.overlay.delete(chat.sessionId)
@@ -1025,6 +1168,20 @@ async function close(chatId: string): Promise<void> {
 
 async function history(chatId: string): Promise<ChatItem[]> {
   const c = await ready()
+  const own = findOwn(chatId)
+  if (isCodex(own)) {
+    return c.codex.history(metaFor(chatId) as ChatMeta).catch((err) => {
+      console.error('codex history failed', err)
+      return [
+        {
+          kind: 'system' as const,
+          id: 'codex-history-error',
+          tone: 'error' as const,
+          text: `Could not load the Codex history: ${err instanceof Error ? err.message : String(err)}`
+        }
+      ]
+    })
+  }
   await ensureHistory(chatId)
   return getItems(c.parsers.get(chatId) ?? createParserState())
 }
@@ -1080,6 +1237,7 @@ async function openInTui(chatId: string): Promise<{ ptyId: string }> {
   // drawer re-attaches instead of starting a second clauded on the same session.
   const running = c.live.get(chatId)
   if (running?.mode === 'tui' && running.ptyId) return { ptyId: running.ptyId }
+  if (isCodex(chat)) return openCodexInTui(c, chat)
   assertNotElsewhere(chatId)
   await ensureHistory(chatId)
   c.released.set(chat.sessionId, Date.now())
@@ -1101,6 +1259,47 @@ async function openInTui(chatId: string): Promise<{ ptyId: string }> {
       }
       c.released.set(chat.sessionId, Date.now())
       void tailChat(chatId).then(scheduleBroadcast)
+    }
+  )
+  c.live.set(chatId, { ...(c.live.get(chatId) ?? {}), mode: 'tui', ptyId })
+  scheduleBroadcast()
+  return { ptyId }
+}
+
+/** `codex resume <threadId>` in the terminal drawer; the chat reloads its history on exit. */
+async function openCodexInTui(c: Ctx, chat: PersistedChat): Promise<{ ptyId: string }> {
+  const { chatId } = chat
+  c.codex.close(chatId)
+  c.overlay.delete(chat.sessionId)
+  const effort = codexTurnEffort(chat.effort, chat.toggles.persistent)
+  const { ptyId } = await spawnPty(
+    c.getWindow,
+    {
+      projectKey: chat.projectKey,
+      cwd: chat.cwd,
+      mode: 'codex',
+      codexArgs: [
+        '-m',
+        CODEX_MODEL,
+        '-c',
+        `model_reasoning_effort=${effort}`,
+        '--dangerously-bypass-approvals-and-sandbox'
+      ],
+      ...(chat.started ? { resumeSessionId: chat.sessionId } : {})
+    },
+    () => {
+      const live = c.live.get(chatId)
+      if (live) {
+        live.mode = 'sdk'
+        live.ptyId = undefined
+      }
+      scheduleBroadcast()
+      const meta = metaFor(chatId)
+      if (!meta?.started) return
+      void c.codex
+        .history(meta)
+        .then((items) => sendItems({ chatId, reset: items }))
+        .catch((err) => console.error('codex history after terminal failed', err))
     }
   )
   c.live.set(chatId, { ...(c.live.get(chatId) ?? {}), mode: 'tui', ptyId })
@@ -1218,9 +1417,14 @@ async function pushMasterEvent(text: string): Promise<void> {
 async function summaryOf(chatId: string): Promise<{ text: string; changedFiles: number }> {
   const c = await ready()
   if (!chatIdentity(chatId)) throw new Error(`Unknown chat: ${chatId}`)
-  await ensureHistory(chatId)
-  if (chatId.startsWith('ext:')) await tailChat(chatId)
-  const items = getItems(c.parsers.get(chatId) ?? createParserState())
+  let items: ChatItem[]
+  if (isCodex(findOwn(chatId))) {
+    items = await c.codex.history(metaFor(chatId) as ChatMeta).catch(() => [])
+  } else {
+    await ensureHistory(chatId)
+    if (chatId.startsWith('ext:')) await tailChat(chatId)
+    items = getItems(c.parsers.get(chatId) ?? createParserState())
+  }
   let text = ''
   const files = new Set<string>()
   for (const item of items) {
@@ -1347,6 +1551,7 @@ async function shutdown(): Promise<void> {
   const c = ctx
   if (!c) return
   c.runner.closeAll()
+  c.codex.closeAll()
   for (const t of c.rateTimers) {
     clearTimeout(t)
     clearInterval(t)

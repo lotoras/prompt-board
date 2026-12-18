@@ -1,0 +1,26 @@
+[
+ {
+  "type": "fileChange",
+  "id": "exec-f9acf667-dce9-48df-bb53-a54ce3b57693",
+  "changes": [
+   {
+    "path": "C:\\work\\demo\\b.txt",
+    "kind": {
+     "type": "update",
+     "move_path": null
+    },
+    "diff": "@@ -1,3 +1,3 @@\n line one\n-line two\n+line 2\n line three\n"
+   },
+   {
+    "path": "C:\\work\\demo\\new.txt",
+    "kind": {
+     "type": "add"
+    },
+    "diff": "alpha\nbeta\n"
+   }
+  ],
+  "status": "completed",
+  "startedAtMs": 1797155486592,
+  "completedAtMs": 1797155486594
+ }
+]

@@ -175,6 +175,9 @@ const api: Api = {
   accounts: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.accounts.list)
   },
+  codex: {
+    available: () => ipcRenderer.invoke(IPC_CHANNELS.codex.available)
+  },
   attachments: {
     pick: () => ipcRenderer.invoke(IPC_CHANNELS.attachments.pick),
     describe: (paths: string[]) => ipcRenderer.invoke(IPC_CHANNELS.attachments.describe, paths),

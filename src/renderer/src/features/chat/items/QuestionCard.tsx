@@ -54,10 +54,14 @@ function visibleQuestions(questions: AskQuestion[], picks: Record<string, Pick>)
 
 export function QuestionCard({
   chatId,
-  item
+  item,
+  asker = 'Claude',
+  onSubmit
 }: {
   chatId: string
   item: QuestionItem
+  asker?: string
+  onSubmit?: (answers: Record<string, string> | null) => Promise<void>
 }): React.JSX.Element {
   const [picks, setPicks] = useState<Record<string, Pick>>({})
   const [sent, setSent] = useState(false)
@@ -117,7 +121,8 @@ export function QuestionCard({
 
   const submit = (value: Record<string, string> | null): void => {
     setSent(true)
-    void Promise.resolve(api.chat.answer(chatId, item.id, value)).catch((e) => {
+    const result = onSubmit ? onSubmit(value) : api.chat.answer(chatId, item.id, value)
+    void Promise.resolve(result).catch((e) => {
       console.error(e)
       setSent(false)
     })
@@ -127,7 +132,7 @@ export function QuestionCard({
     <div className="ask">
       <div className="cx-head">
         <MessageCircleQuestion className="i sm" strokeWidth={1.8} />
-        <span>Claude is asking</span>
+        <span>{asker} is asking</span>
         {item.questions[0]?.header && (
           <span className="right">
             <span className="tag">{item.questions[0].header}</span>

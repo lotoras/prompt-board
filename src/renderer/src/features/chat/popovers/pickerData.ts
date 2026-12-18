@@ -14,5 +14,6 @@ export const EFFORT_DESCRIPTIONS: Record<EffortLevel, string> = {
   medium: 'Balanced',
   high: 'Thorough reasoning',
   xhigh: 'Extra thorough reasoning',
-  max: 'Deepest; this session only'
+  max: 'Deepest; this session only',
+  ultra: 'Maximum reasoning with automatic task delegation'
 }

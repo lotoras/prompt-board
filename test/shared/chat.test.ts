@@ -12,7 +12,7 @@ import {
 } from '../../src/shared/chat'
 import type { ChatToggles } from '../../src/shared/types'
 
-const OFF: ChatToggles = { codex: 'off', fanOut: false, think: false }
+const OFF: ChatToggles = { codex: 'off', fanOut: false, think: false, persistent: false }
 
 describe('composePrompt', () => {
   it('returns the trimmed text when there are no files and no directives', () => {
@@ -62,7 +62,8 @@ describe('toChatToggles', () => {
     expect(toChatToggles({ codex: 'full', fanOut: true, think: false })).toEqual({
       codex: 'full',
       fanOut: true,
-      think: false
+      think: false,
+      persistent: false
     })
   })
 
@@ -70,7 +71,8 @@ describe('toChatToggles', () => {
     expect(toChatToggles({ codex: 'tests', ultra: true })).toEqual({
       codex: 'tests',
       fanOut: true,
-      think: true
+      think: true,
+      persistent: false
     })
     expect(toChatToggles({ codex: 'off', ultra: false })).toEqual(OFF)
   })

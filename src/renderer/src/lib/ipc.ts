@@ -34,6 +34,10 @@ export function useIpcBootstrap(): void {
       .list()
       .then((accounts) => useStore.getState().setAccounts(accounts))
       .catch((error) => console.error(error))
+    api.codex
+      .available()
+      .then((available) => useStore.getState().setCodexAvailable(available))
+      .catch((error) => console.error(error))
 
     let chatsPushed = false
     api.chat
